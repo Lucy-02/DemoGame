@@ -29,7 +29,7 @@ export interface SaveStore {
 }
 
 /**
- * 켤 때 저장을 못 읽어서 한 일 (P8-01). 플레이어에게 어떻게 보일지는 아직 안 정했어요(Lucy 확인).
+ * 켤 때 저장을 못 읽어서 한 일 (P8-01). 켤 때 가운데 창으로 한 번 알려요 (presentation/notice, 0177).
  * garden: backup = 직전 저장으로 되돌림, reset = 새 정원으로 시작. run: dropped = 진행 중이던 판을 버림.
  */
 export interface SaveRecovery {
@@ -85,6 +85,10 @@ export class GameSession {
   recovery: SaveRecovery = {};
   /** 저장을 못 읽거나 못 썼을 때 알릴 곳 (오류 기록) */
   private report: (text: string) => void = () => {};
+  /** 저장을 못 썼을 때 부를 곳 (화면의 저장 실패 창, 0177) */
+  private saveErrorListeners: (() => void)[] = [];
+  /** 듣는 곳이 생기기 전에 저장을 못 쓴 적이 있나 (켤 때 다시 쓰기가 실패한 경우) */
+  private saveErrorPending = false;
 
   private constructor(
     readonly garden: GardenSession,
@@ -270,6 +274,27 @@ export class GameSession {
     if (this.store) this.queue(() => this.store!.remove(SAVE_KEYS.run));
   }
 
+  /**
+   * 저장을 못 쓸 때마다 불러요 (0177: 같은 판에서 또 실패해도 다시 알려요). 듣기 전에 실패한 적이 있으면 바로 한 번 불러요.
+   * 돌려준 함수를 부르면 그만 들어요.
+   */
+  onSaveError(listener: () => void): () => void {
+    this.saveErrorListeners.push(listener);
+    if (this.saveErrorPending) {
+      this.saveErrorPending = false;
+      listener();
+    }
+    return () => {
+      this.saveErrorListeners = this.saveErrorListeners.filter((l) => l !== listener);
+    };
+  }
+
+  /** 다시 저장: 지금 정원과 마지막 판 저장을 한 번 더 써요. 또 실패하면 onSaveError가 다시 불려요 */
+  retrySave() {
+    this.write(SAVE_KEYS.garden, this.garden.snapshot());
+    if (this._run && this.runText) this.write(SAVE_KEYS.run, this.runText);
+  }
+
   /** 기다리는 저장이 모두 끝나면 풀려요 (시험·종료 전) */
   flush(): Promise<void> {
     return this.writes;
@@ -318,6 +343,8 @@ export class GameSession {
     this.writes = this.writes.then(job).catch((e) => {
       console.error("저장 실패", e);
       this.report(`저장에 실패했어요. ${e instanceof Error ? e.message : String(e)}`);
+      if (this.saveErrorListeners.length) for (const l of [...this.saveErrorListeners]) l();
+      else this.saveErrorPending = true;
     });
   }
 }

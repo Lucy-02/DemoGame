@@ -152,6 +152,7 @@ src/presentation/flow.ts       게임 흐름: phase를 보고 그 칸을 맡은 
 src/core/garden.ts             정원에 남는 것: 줄 · 성격 · 완주로 연 성격 · 다시 뽑기 (0157)
 src/core/growth.ts             판 안 성장 규칙 (0157), 수치는 src/data/growth.json
 src/presentation/menu/         판 안 메뉴 · 포기 확인(MenuScene) · 설정 창(SettingsScene), 0090. hooks.ts: 톱니 · Esc로 메뉴 열기(openRunMenu · bindMenuKey), settingsOf(scene), playbackScale. 고정 장면 ?screen=menu|settings
+src/presentation/notice/       저장 복구 · 오류 알림 (0177, ?screen=notice&scene=backup|reset|dropped|resetDropped|save|fatal). 흐름(flow.ts)이 켤 때 recovery · 저장 실패(onSaveError)를 NoticeQueue로 하나씩 띄우고, 치명 오류는 app의 watchFatal → showFatal(화면 전체)
 src/session/settings.ts        설정 값(볼륨 셋 · 전체화면 · 속도 · 흔들림)과 저장(키 settings). SettingsSession: state · set(patch) · onChange
 src/presentation/style/        CSS 재현 도우미 (6절). flex 노드에 onClick(클릭 영역)·wrap(줄바꿈 글자)
 src/presentation/placeholder/  예전 임시 장면. flow.ts에서 새 화면이 없는 칸만 맡아요. 새 화면이 규칙에 연결될 때마다 해당 화면을 지움

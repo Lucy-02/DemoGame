@@ -12,6 +12,7 @@
 // ?screen=depart 는 출전 준비(?scene=three|many|two&select=<앞열로 바꿀 정령 id>&hover=<정령 id>|strong|chip:<정령 id>|open:<정령 id>|opt:<정령 id>:<성격 id>).
 // ?screen=menu 는 판 안 메뉴(?scene=menu|confirm&hover=settings|toHome|giveUp), ?screen=settings 는 설정 창(?hover=speed|shake). 둘 다 전투 고정 장면 위에 떠요.
 // ?screen=glossary 는 용어 모음 창(?hover=<용어 id>). 전투 고정 장면 위에 떠요.
+// ?screen=notice 는 저장 복구 · 오류 알림 창(?scene=backup|reset|dropped|resetDropped|save|fatal, 0177).
 // 개발 빌드에서만: window.session · window.game 으로 세션과 장면을 볼 수 있고(자동 점검 tools/screenBot.ts가 써요), ?seed= 로 새 판 · 새 정원의 시드를 고정해요.
 // 데모 빌드(.env.demo의 VITE_DEMO=1, `pnpm dist:demo`)는 판의 범위를 데모로 묶고 데모 끝 화면을 켜요 (0101). 개발 빌드에서는 ?demo 로도 켜요.
 // ?slow=4 는 모션을 4배 느리게 (어느 화면이든).
@@ -24,7 +25,8 @@ import { startGame } from "../presentation/game";
 import { GameSession, demoScope } from "../session/game";
 import { SettingsSession } from "../session/settings";
 import { version } from "../../package.json";
-import { installErrorLog } from "./errorLog";
+import { installErrorLog, watchFatal } from "./errorLog";
+import { showFatal } from "../presentation/notice/NoticeScene";
 
 const DEV = import.meta.env.DEV;
 
@@ -51,7 +53,7 @@ async function start() {
   if (lang && (LOCALE_IDS as string[]).includes(lang)) setLocale(lang as Locale);
   const screen = params.get("screen");
   const get = (k: string) => params.get(k) ?? undefined;
-  const fixture = screen === "battle" || screen === "spirits" || screen === "result" || screen === "shop" || screen === "home" || screen === "rest" || screen === "event" || screen === "runEnd" || screen === "demoEnd" || screen === "deck" || screen === "map" || screen === "join" || screen === "depart" || screen === "menu" || screen === "settings" || screen === "glossary" ? screen : undefined;
+  const fixture = screen === "battle" || screen === "spirits" || screen === "result" || screen === "shop" || screen === "home" || screen === "rest" || screen === "event" || screen === "runEnd" || screen === "demoEnd" || screen === "deck" || screen === "map" || screen === "join" || screen === "depart" || screen === "menu" || screen === "settings" || screen === "glossary" || screen === "notice" ? screen : undefined;
   const session = fixture ? undefined : screen === "legacy" ? trialSession(params) : await GameSession.load(platform, DEV ? devSeeds(params) : undefined, { ...(demo ? demoScope() : {}), ...(DEV && params.has("grown") ? { grown: true } : {}) }, (text) => {
     void platform.logError(`v${versionOf(demo)} save ${text}`).catch(() => {});
   });
@@ -65,6 +67,8 @@ async function start() {
     slow: Number(params.get("slow")) || undefined,
     res: Number(params.get("res")) || undefined,
   });
+  // 잡히지 않은 오류는 치명 오류 화면으로 (0177). 다시 시작은 기다리는 저장을 다 쓴 뒤에 다시 불러와요
+  if (session) watchFatal(() => showFatal(game, () => void session.flush().then(() => location.reload())));
   // 시험용 문: 개발 빌드에서만 열어요
   if (DEV) Object.assign(window, { session, settings, game });
 }
