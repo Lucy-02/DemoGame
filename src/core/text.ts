@@ -3,6 +3,7 @@ import { join, type Clause, type TextContext } from "./clauses";
 import { josa } from "./korean";
 import { C, cardDef, currentLocale } from "./data";
 import type { Locale } from "./l10n";
+import { describeEquipTierEn, describeSignatureSwapEn, writeCardEn } from "./textEn";
 import { round, scale } from "./stats";
 import type { CardDef, CardTarget, EquipStat, EquipTier, StatCondition } from "./types";
 
@@ -49,7 +50,7 @@ export type CardNumbers = Pick<TextContext, "sc" | "dmg" | "amt" | "main">;
  */
 export type CardTextWriter = (def: CardDef, n: CardNumbers) => string;
 
-const writers: Partial<Record<Locale, CardTextWriter>> = {};
+const writers: Partial<Record<Locale, CardTextWriter>> = { en: writeCardEn };
 
 /** 언어의 효과문 쓰는 이를 등록해요. undefined를 주면 지워요 (기본 언어 문장으로 돌아가요) */
 export function setCardTextWriter(locale: Locale, writer: CardTextWriter | undefined) {
@@ -132,6 +133,7 @@ export const EQUIP_PASSIVE_TEXT: Record<string, (v: number) => string> = {
  * 조건 없는 HP · 파워 · 가드 · 포커스 보정은 화면이 숫자(a→b)로 보여 줘서 여기에 넣지 않아요.
  */
 export function describeEquipTier(tier: EquipTier): string[] {
+  if (currentLocale() === "en") return describeEquipTierEn(tier);
   const lines: string[] = [];
   for (const m of tier.stats ?? []) {
     if (!m.when && !TEXT_STATS.includes(m.stat)) continue;
@@ -150,5 +152,5 @@ export function describeEquipTier(tier: EquipTier): string[] {
 
 /** 전용 무기가 대표 카드를 기술로 바꾸는 효과문 (0055) */
 export const describeSignatureSwap = (from: string, to: string) =>
-  `${josa(cardName(from), "이/가")} ${josa(cardName(to), "으로/로")} 바뀝니다.`;
+  currentLocale() === "en" ? describeSignatureSwapEn(from, to) : `${josa(cardName(from), "이/가")} ${josa(cardName(to), "으로/로")} 바뀝니다.`;
 

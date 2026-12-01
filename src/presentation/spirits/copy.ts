@@ -2,9 +2,10 @@
 // 카드 동사는 "사용"(0011), 제작 용어(기믹형·인간형)는 쓰지 않아요(0012 리뷰).
 import { josa } from "../../core/korean";
 import type { Stage } from "../../core/types";
+import { localized, term } from "../l10n";
 import type { TabId } from "./viewmodel";
 
-export const COPY = {
+export const COPY = localized("spirits", {
   garden: "정원",
   /** 판 안에서 열었을 때 돌아갈 곳 (0157, 작업 가정) */
   map: "지도",
@@ -50,22 +51,65 @@ export const COPY = {
   esc: "Esc",
   opened: "열림",
   ofCardsShort: (need: number) => `/${need}장`,
-};
+}, {
+  en: {
+    garden: term("garden"),
+    branchName: "TODO_NAME",
+    map: "Map",
+    here: term("spirit"),
+    owned: "Spirits Owned",
+    sort: "By Date",
+    deployed: "Deployed",
+    close: "Close",
+    personality: term("personality"),
+    stats: "Stats",
+    legendBase: "Base",
+    legendStage: "Stage Bonus",
+    legendEquip: "Equipment",
+    release: term("release"),
+    next: "Next Stage",
+    final: "Final Stage",
+    exclusive: "Exclusive Card",
+    todo: "To Do",
+    grow: "Grow",
+    exp: term("exp"),
+    gate: (to: string) => `to ${to}`,
+    ofCards: (total: number) => `/${total} cards`,
+    personalityOn: `${term("personality")} active`,
+    personalityLater: `Takes effect at ${term("stage.adult")}`,
+    maxLevel: "Max Level",
+    now: "Now",
+    undecided: "Not decided yet",
+    mock: "Mockup",
+    pickStage: "Click to view",
+    growInto: (n: number) => `Grow into ${term("branch")} ${n}`,
+    growLocked: "Grow",
+    later: "Decide Later",
+    opened: "Unlocked",
+    ofCardsShort: (need: number) => `/${need} cards`,
+  },
+});
 
-export const TAB_LABEL: Record<TabId, string> = {
+export const TAB_LABEL = localized<Record<TabId, string>>("spirits.tab", {
   overview: "개요",
   growth: "성장 길",
-};
+}, {
+  en: { overview: "Overview", growth: "Growth Path" },
+});
 
-export const STAGE_LABEL: Record<Stage, string> = {
+export const STAGE_LABEL = localized<Record<Stage, string>>("spirits.stage", {
   baby: "유체",
   adult: "성체",
   awakened: "각성체",
-};
+}, {
+  en: { baby: term("stage.baby"), adult: term("stage.adult"), awakened: term("stage.awakened") },
+});
 
 /** 자람 조건 이름 (0021 2절). 이름은 임시예요 */
-export const DEED_LABEL = {
+export const DEED_LABEL = localized("spirits.deed", {
   dealt: "적에게 준 피해",
   blocked: "방어도로 막은 피해",
   freeze: "빙결",
-} as const;
+} as const, {
+  en: { dealt: "Damage dealt", blocked: `Damage blocked by ${term("block")}`, freeze: term("freeze") },
+});
