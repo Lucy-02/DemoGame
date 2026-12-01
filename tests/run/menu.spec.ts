@@ -27,12 +27,13 @@ const peek = (page: Page) => page.evaluate((): Peek => {
 /**
  * 누른 것이 화면에 반영될 때까지: 게임이 몇 프레임 더 돌고, 만들어지는 중인 장면이 없을 때까지 기다려요.
  * 시간으로 기다리면 느린 기계(CI)에서 다음 창이 그려지기 전에 눌러 버려요.
+ * INIT(1)은 더해 두기만 하고 한 번도 띄우지 않은 장면이라 기다리지 않아요(알림 창, 0178).
  */
 const settle = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
   const game = (window as unknown as { game: Phaser.Game }).game;
   let left = 4;
   const step = () => {
-    const busy = game.scene.getScenes(false).some((s) => s.sys.settings.status > 0 && s.sys.settings.status < 5);
+    const busy = game.scene.getScenes(false).some((s) => s.sys.settings.status > 1 && s.sys.settings.status < 5);
     if (busy || --left > 0) return;
     game.events.off("poststep", step);
     done();

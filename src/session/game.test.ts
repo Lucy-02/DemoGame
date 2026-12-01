@@ -299,3 +299,49 @@ describe("데모 범위 (0101)", () => {
     expect(C.party_size).toBe(3);
   });
 });
+
+describe("저장 실패 알림 (0178)", () => {
+  class FlakyStore extends MemoryStore {
+    fail = false;
+    override async write(k: string, t: string) {
+      if (this.fail) throw new Error("disk full");
+      await super.write(k, t);
+    }
+  }
+
+  it("저장을 못 쓸 때마다 알리고, 다시 저장은 정원과 판을 한 번 더 써요", async () => {
+    const store = new FlakyStore();
+    const game = await GameSession.load(store, seeds);
+    await game.flush();
+    let fails = 0;
+    game.onSaveError(() => fails++);
+    game.startRun();
+    await game.flush();
+    expect(fails).toBe(0);
+    store.fail = true;
+    game.retrySave();
+    await game.flush();
+    const first = fails;
+    expect(first).toBeGreaterThan(0);
+    // 같은 판에서 또 실패해도 다시 알려요 (작업 가정)
+    game.retrySave();
+    await game.flush();
+    expect(fails).toBeGreaterThan(first);
+    store.fail = false;
+    store.data.clear();
+    game.retrySave();
+    await game.flush();
+    expect(store.data.has(SAVE_KEYS.garden)).toBe(true);
+    expect(store.data.has(SAVE_KEYS.run)).toBe(true);
+  });
+
+  it("듣기 전에 실패했으면 들을 때 한 번 알려요", async () => {
+    const store = new FlakyStore();
+    store.fail = true;
+    const game = await GameSession.load(store, seeds);
+    await game.flush();
+    let fails = 0;
+    game.onSaveError(() => fails++);
+    expect(fails).toBe(1);
+  });
+});

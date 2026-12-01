@@ -25,3 +25,4 @@ src/presentation/audio/
 src/presentation/demoEnd/
 src/presentation/glossary/
 src/presentation/garden/
+src/presentation/notice/
