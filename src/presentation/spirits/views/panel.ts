@@ -1,11 +1,11 @@
-// 오른쪽 패널: 탭 줄(개요 · 성장 길 · 유대) + 닫기, 탭 내용. 정본 .q-panel, .q-tabs, .q-body (탭 구성은 결정 0021 5절)
+// 오른쪽 패널: 탭 줄(개요 · 성장 길) + 닫기. 유대 탭은 내용이 생기면 다시 넣어요(0052 2번), 탭 내용. 정본 .q-panel, .q-tabs, .q-body (탭 구성은 결정 0021 5절)
 import type * as Phaser from "phaser";
 import { box, circle } from "../../style/draw";
 import { render, size, type BoxNode, type Node } from "../../style/flex";
 import { COPY } from "../copy";
 import { BIG_BUTTON, FRAME, PANEL } from "../layout";
 import type { Stage } from "../../../core/types";
-import type { EpisodeVM, GrowthRowVM, SpiritDetailVM, StatRowVM, TabId, TabVM } from "../viewmodel";
+import type { GrowthRowVM, SpiritDetailVM, StatRowVM, TabId, TabVM } from "../viewmodel";
 import { swapDuration, swapEase } from "./artSwap";
 import { personalityPill } from "./idCard";
 import { P, T, badge, bar, button, glass, rule, text } from "./parts";
@@ -14,15 +14,12 @@ export interface PanelActions {
   tab(id: TabId): void;
   close(): void;
   evolve(): void;
-  feed(): void;
-  seeEpisode(): void;
   /** 목업: 성장 길에서 단계를 눌러 그 단계 그림 보기 */
   pickStage(stage: Stage): void;
 }
 
 export const PANEL_ICONS = [
-  ["g-close", PANEL.close.icon], ["g-up", PANEL.tabs.badgeIcon], ["g-cardnew", PANEL.tabs.badgeIcon], ["g-book", PANEL.tabs.badgeIcon],
-  ["g-lock", PANEL.episode.num / 2],
+  ["g-close", PANEL.close.icon], ["g-up", PANEL.tabs.badgeIcon], ["g-cardnew", PANEL.tabs.badgeIcon],
 ] as const;
 
 const X = FRAME.w - PANEL.right - PANEL.w;
@@ -77,10 +74,15 @@ const numPair = (have: number, need: number): Node => ({
 function statBar(g: Phaser.GameObjects.Graphics, r: StatRowVM, was: StatRowVM | undefined, x: number, y: number, w: number, h: number) {
   const k = w / PANEL.statMax;
   const paint = (to: Phaser.GameObjects.Graphics, total: number, stage: number) => {
-    const base = Math.min(w, (total - stage) * k);
+    // 장비 몫은 막대 끝에: 더한 만큼은 막대 뒤에 잇고, 깎은 만큼은 막대 뒤 빈 자리에 표시해요
+    const gain = Math.max(0, r.equip), loss = Math.max(0, -r.equip);
+    const base = Math.min(w, (total - stage - gain) * k);
     box(to, x, y, w, h, h / 2, { fill: P.veil["12"] });
     box(to, x, y, base, h, h / 2, { fill: P.ink2 });
-    if (stage > 0) box(to, x + base, y, Math.min(w - base, stage * k), h, h / 2, { fill: P.ok });
+    const sw = stage > 0 ? Math.min(w - base, stage * k) : 0;
+    if (sw > 0) box(to, x + base, y, sw, h, h / 2, { fill: P.ok });
+    const ex = x + base + sw, ew = Math.min(w - base - sw, (gain || loss) * k);
+    if (ew > 0) box(to, ex, y, ew, h, h / 2, gain ? { fill: P.accHi } : { ring: { width: PANEL.statGrid.equipLoss.ring, color: P.danger, dash: PANEL.statGrid.equipLoss.dash } });
   };
   if (!was) {
     paint(g, r.total, r.stage);
@@ -105,6 +107,10 @@ function overview(d: SpiritDetailVM, statsFrom?: StatRowVM[]): Node[] {
       text(COPY.legendBase, T.legend, P.ink2),
       { t: "block", w: G.legend.w, h: G.legend.h, ml: G.legend.ml, draw: (g, x, y, w, h) => box(g, x, y, w, h, h / 2, { fill: P.ok }) },
       text(COPY.legendStage, T.legend, P.ink2),
+      ...(d.overview.rows.some((r) => r.equip !== 0) ? [
+        { t: "block", w: G.legend.w, h: G.legend.h, ml: G.legend.ml, draw: (g, x, y, w, h) => box(g, x, y, w, h, h / 2, { fill: P.accHi }) } as Node,
+        text(COPY.legendEquip, T.legend, P.ink2),
+      ] : []),
     ],
   };
   const rows: Node[] = d.overview.rows.map((r) => ({
@@ -129,8 +135,8 @@ function overview(d: SpiritDetailVM, statsFrom?: StatRowVM[]): Node[] {
       children: [
         head(COPY.personality),
         { t: "row", children: [personalityPill(per?.name)] },
-        text(per?.desc ?? COPY.undecided, T.tags, P.ink2, { wrap: BODY.w }),
-        ...(per?.note ? [text(per.note, T.small, P.ink3Spirit, { wrap: BODY.w })] : []),
+        text(per?.desc ?? COPY.undecided, T.tags, P.ink2, { wrap: BODY.w, keepAll: true }),
+        ...(per?.note ? [text(per.note, T.small, P.ink3Spirit, { wrap: BODY.w, keepAll: true })] : []),
       ],
     },
   ];
@@ -149,10 +155,9 @@ function growthRow(r: GrowthRowVM, act: PanelActions): Node {
         children: [
           text(c.at, T.small, P.ink3Spirit),
           text(c.name, T.chipName, c.open ? P.ink : P.ink2),
-          ...(c.fresh ? [text(COPY.fresh, T.small, P.accHi)] : []),
         ],
       },
-      text(c.detail, T.small, c.open ? P.ink2 : P.ink3Spirit, { wrap: width }),
+      text(c.detail, T.small, c.open ? P.ink2 : P.ink3Spirit, { wrap: width, keepAll: true }),
     ],
   }));
   const notes = r.notes.map((n) => text(n, T.small, r.state === "next" ? P.ink3Spirit : P.ink2));
@@ -212,64 +217,16 @@ function gateFoot(d: SpiritDetailVM, act: PanelActions): Node | undefined {
   };
 }
 
-// ───────────────────────── 유대 ─────────────────────────
-
-function episodeRow(e: EpisodeVM, act: PanelActions): Node {
-  const E = PANEL.episode;
-  const locked = e.state === "locked";
-  const right: Node = e.state === "seen" ? text(COPY.seen, T.epSide, P.ink3Spirit)
-    : e.state === "open" ? button(COPY.watch, { size: T.tool, h: PANEL.small.h, radius: PANEL.small.radius, padX: PANEL.small.padX, go: true, onClick: act.seeEpisode })
-    : {
-      t: "row", gap: B.headGap, align: "center",
-      children: [{ t: "icon", id: "g-lock", w: E.num / 2, h: E.num / 2, tint: P.ink3Spirit }, text(e.need ?? "", T.epSide, P.ink3Spirit)],
-    };
-  return {
-    t: "col",
-    children: [
-      rule(),
-      {
-        t: "row", h: E.h, gap: E.gap, align: "center",
-        children: [
-          {
-            t: "row", round: true, w: E.num, h: E.num, justify: "center", align: "center", style: { fill: P.veil["08"] },
-            children: [text(String(e.n), T.epNum, locked ? P.ink3Spirit : P.ink)],
-          },
-          text(COPY.episode(e.n), T.ep, locked ? P.ink3Spirit : P.ink),
-          { ...right, ml: "auto" } as Node,
-        ],
-      },
-    ],
-  };
-}
-
-function bond(d: SpiritDetailVM, act: PanelActions): Node[] {
-  const b = d.bond;
-  const feed = button(`${COPY.feed} · ${COPY.cost(b.feed.cost)}`, {
-    size: T.tool, h: PANEL.small.h, radius: PANEL.small.radius, padX: PANEL.small.padX, enabled: b.feed.can, onClick: act.feed,
-  });
-  return [
-    {
-      t: "col", gap: B.secGap,
-      children: [
-        head(COPY.affinity, b.next ? numPair(b.affinity, b.next) : text(String(b.affinity), T.secNum, P.ink)),
-        bar(PANEL.growth.exp, b.next ? b.affinity / b.next : 1, P.veil["16"], P.ink2),
-        { t: "row", gap: B.headGap, align: "center", children: [feed, text(`+${b.feed.gain}`, T.sbValue, P.ok)] },
-      ],
-    },
-    { t: "col", children: [...b.episodes.map((e) => episodeRow(e, act)), rule()] },
-  ];
-}
-
 // ───────────────────────── 패널 ─────────────────────────
 
 export function drawPanel(scene: Phaser.Scene, d: SpiritDetailVM, tab: TabId, act: PanelActions, statsFrom?: StatRowVM[]) {
   box(scene.add.graphics(), X, PANEL.y, PANEL.w, PANEL.h, PANEL.radius, glass(true));
   drawTabs(scene, d, tab, act);
-  const body = tab === "overview" ? overview(d, statsFrom) : tab === "growth" ? growth(d, act) : bond(d, act);
+  const body = tab === "overview" ? overview(d, statsFrom) : growth(d, act);
   if (tab === "growth") drawSpine(scene, body);
   render(scene, { t: "col", w: BODY.w, gap: B.gap, children: body }, BODY.x, BODY.y);
   // 아래에 붙는 줄 (.q-awk margin-top auto, 위 1px 선)
-  const foot = tab === "overview" ? releaseFoot(d) : tab === "growth" ? gateFoot(d, act) : undefined;
+  const foot = tab === "overview" ? releaseFoot(d) : gateFoot(d, act);
   if (foot) {
     const node: BoxNode = { t: "col", w: BODY.w, children: [rule(PANEL.foot.line), { ...foot, mt: PANEL.foot.pt } as Node] };
     render(scene, node, BODY.x, BODY_BOTTOM - size(node).h);
@@ -291,6 +248,6 @@ function drawSpine(scene: Phaser.Scene, body: Node[]) {
 function releaseFoot(d: SpiritDetailVM): Node {
   return {
     t: "col", gap: B.secGap,
-    children: [head(COPY.release), text(d.overview.release.desc, T.tags, P.ink, { wrap: BODY.w })],
+    children: [head(COPY.release), text(d.overview.release.desc, T.tags, P.ink, { wrap: BODY.w, keepAll: true })],
   };
 }

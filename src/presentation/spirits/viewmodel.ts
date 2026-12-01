@@ -1,9 +1,10 @@
-// 정령 관리 화면이 그리는 데이터. 화면은 이것만 보고 그려요 (정원 상태 → fromGarden.ts → 이 모양).
+// 정령 관리 화면이 그리는 데이터. 화면은 이것만 보고 그려요 (보여 줄 정령들 → fromGarden.ts → 이 모양).
 import type { Stage } from "../../core/types";
 import type { IconId } from "../faces";
+import type { EquipTipVM, EquipVM } from "../run/viewmodel";
 import type { Crop, Fit, Frame } from "./artFit";
 
-export type TabId = "overview" | "growth" | "bond";
+export type TabId = "overview" | "growth";
 
 /** 띠 타일의 링 (0021 6절): 진행 중 / 키우기 가능 / 최종 단계 */
 export interface RingVM {
@@ -45,17 +46,18 @@ export interface TabVM {
 
 export type FactVM =
   | { kind: "next"; label: string; percent?: number; final?: string; ready?: boolean }
-  | { kind: "cells"; label: string; have: number; total: number; fresh: number }
-  | { kind: "bond"; label: string; have: number; total: number }
+  | { kind: "cells"; label: string; have: number; total: number }
   /** 할 일이 있을 때만 (장부 §3-2 C). 버튼은 그 탭을 열어요 (타일 → 탭 → 행동) */
   | { kind: "todo"; label: string; action: string; tab: TabId; badge: IconId };
 
-/** 개요 탭 능력치 한 줄: 기본 + 단계 + 성격 */
+/** 개요 탭 능력치 한 줄: 기본 + 단계 + 성격 + 장비 */
 export interface StatRowVM {
   label: string;
   base: number;
   stage: number;
   personality: number;
+  /** 지닌 장비가 더하거나 깎는 몫 (0066: 어디서 온 값인지는 여기서만 쪼개요) */
+  equip: number;
   total: number;
 }
 
@@ -64,8 +66,6 @@ export interface UnlockChipVM {
   /** 이 정령 손 기준 숫자 요약 ("피해 10") */
   detail: string;
   open: boolean;
-  /** 열렸는데 아직 안 봄 (할 일) */
-  fresh: boolean;
 }
 
 export interface GrowthRowVM {
@@ -86,13 +86,6 @@ export interface GateVM {
   ready: boolean;
 }
 
-export interface EpisodeVM {
-  n: number;
-  state: "seen" | "open" | "locked";
-  /** 잠겼으면 무엇이 더 필요한지 */
-  need?: string;
-}
-
 export interface SpiritDetailVM {
   id: string;
   name: string;
@@ -109,6 +102,8 @@ export interface SpiritDetailVM {
   /** 정해지지 않은 목업이면 undefined (???) */
   personality?: string;
   stats: StatVM[];
+  /** 지닌 장비 칸 (0056 · 0066). 판 밖에서는 늘 빈 칸이에요 (0159). 빈 칸은 null. 목업은 칸이 없어요 */
+  equip: ({ item: EquipVM; tip: EquipTipVM } | null)[];
   tabs: TabVM[];
   facts: FactVM[];
   overview: {
@@ -124,19 +119,47 @@ export interface SpiritDetailVM {
     rows: GrowthRowVM[];
     gate?: GateVM;
   };
-  bond: {
-    affinity: number;
-    next?: number;
-    episodes: EpisodeVM[];
-    feed: { gain: number; cost: number; can: boolean };
-  };
 }
 
 export interface SpiritsVM {
-  material: number;
   roster: TileVM[];
   deployed: number;
   partySize: number;
   selected: string;
   detail: SpiritDetailVM;
+}
+
+/** 갈래 고르기 창 (0047 S15 · 라운드 G1) */
+export interface BranchPickVM {
+  spiritId: string;
+  name: string;
+  level: string;
+  element: IconId;
+  role: IconId;
+  personality: string;
+  face?: { key: string; crop: Crop };
+  /** 부른 곳 (판 밖의 고정 화면 / 판 안). 판 안의 기호는 아직 없어요 (TODO_ICON) */
+  from: "garden" | "run";
+  /** 왼쪽 "지금" 열 능력치 */
+  now: { icon: IconId; color: string; value: number }[];
+  branches: BranchColVM[];
+  /** 고른 갈래 번호 (0부터). 열린 갈래가 없으면 undefined */
+  selected?: number;
+  /** 하나라도 잠긴 갈래가 있으면 조건 줄을 모든 열에 둬요 (줄 맞춤) */
+  condRow: boolean;
+}
+
+export interface BranchColVM {
+  id: string;
+  /** 1, 2 */
+  n: number;
+  name: string;
+  role: IconId;
+  open: boolean;
+  /** 키운 뒤 값과 ▲양 (안 바뀐 칸은 gain 0) */
+  stats: { value: number; gain: number }[];
+  /** 갈래 고유 카드 (없으면 자리 카드) */
+  cards: { key?: string; name: string }[];
+  /** 잠겼을 때 조건 */
+  cond?: { level: { need: number; ok: boolean }; cards: { have: number; need: number } };
 }

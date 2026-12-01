@@ -1,0 +1,551 @@
+{
+ "bog_witch": {
+  "case_id": "bog_witch-ga-s6201",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6201,
+  "size": [
+   768,
+   612
+  ]
+ },
+ "bramble_rat": {
+  "case_id": "bramble_rat-ga-s6202",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6202,
+  "size": [
+   768,
+   519
+  ]
+ },
+ "cinder_imp": {
+  "case_id": "cinder_imp-ga-s6301",
+  "run_id": "enemy-r7-20261118",
+  "seed": 6301,
+  "size": [
+   605,
+   768
+  ]
+ },
+ "frost_pup": {
+  "case_id": "frost_pup-ga-s6202",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6202,
+  "size": [
+   768,
+   378
+  ]
+ },
+ "frostfang": {
+  "case_id": "frostfang-ga-s6202",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6202,
+  "size": [
+   768,
+   556
+  ]
+ },
+ "gale": {
+  "case_id": "gale-ga-s6304",
+  "run_id": "enemy-r7-20261118",
+  "seed": 6304,
+  "size": [
+   768,
+   583
+  ]
+ },
+ "grimbark": {
+  "case_id": "grimbark-ga-s6203",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6203,
+  "size": [
+   531,
+   768
+  ]
+ },
+ "moss_slime": {
+  "case_id": "moss_slime-ga-s6201",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6201,
+  "size": [
+   768,
+   559
+  ]
+ },
+ "rubble_shell": {
+  "case_id": "rubble_shell-ga-s6303",
+  "run_id": "enemy-r7-20261118",
+  "seed": 6303,
+  "size": [
+   768,
+   455
+  ]
+ },
+ "rust_golem": {
+  "case_id": "rust_golem-ga-s6304",
+  "run_id": "enemy-r7-20261118",
+  "seed": 6304,
+  "size": [
+   490,
+   768
+  ]
+ },
+ "tempest_crow": {
+  "case_id": "tempest_crow-ga-s6202",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6202,
+  "size": [
+   768,
+   512
+  ]
+ },
+ "whirl": {
+  "case_id": "whirl-ga-s6201",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6201,
+  "size": [
+   424,
+   768
+  ]
+ },
+ "wildfire": {
+  "case_id": "wildfire-ga-s6203",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6203,
+  "size": [
+   768,
+   537
+  ]
+ },
+ "wisp": {
+  "case_id": "wisp-ga-s6203",
+  "run_id": "enemy-r6-20261118",
+  "seed": 6203,
+  "size": [
+   768,
+   669
+  ]
+ },
+ "firefly_swarm": {
+  "case_id": "firefly_swarm-ga-s7204",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7204,
+  "size": [
+   768,
+   760
+  ]
+ },
+ "high_noon": {
+  "case_id": "high_noon-ga-s7201",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7201,
+  "size": [
+   768,
+   517
+  ]
+ },
+ "landslide": {
+  "case_id": "landslide-ga-s7202",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7202,
+  "size": [
+   768,
+   528
+  ]
+ },
+ "lantern_keeper": {
+  "case_id": "lantern_keeper-ga-s7203",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7203,
+  "size": [
+   558,
+   768
+  ]
+ },
+ "lightning_rod": {
+  "case_id": "lightning_rod-ga-s7202",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7202,
+  "size": [
+   521,
+   768
+  ]
+ },
+ "mirror_shard": {
+  "case_id": "mirror_shard-ga-s7201",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7201,
+  "size": [
+   768,
+   699
+  ]
+ },
+ "mole": {
+  "case_id": "mole-ga-s7201",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7201,
+  "size": [
+   768,
+   451
+  ]
+ },
+ "quake_turtle": {
+  "case_id": "quake_turtle-ga-s7203",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7203,
+  "size": [
+   768,
+   483
+  ]
+ },
+ "rock_pile": {
+  "case_id": "rock_pile-ga-s7302",
+  "run_id": "enemy-act2-r2-20261118",
+  "seed": 7302,
+  "size": [
+   768,
+   562
+  ]
+ },
+ "spark_bug": {
+  "case_id": "spark_bug-ga-s7204",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7204,
+  "size": [
+   768,
+   433
+  ]
+ },
+ "thunder_bird": {
+  "case_id": "thunder_bird-ga-s7204",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7204,
+  "size": [
+   768,
+   497
+  ]
+ },
+ "thunderstorm": {
+  "case_id": "thunderstorm-ga-s7201",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7201,
+  "size": [
+   768,
+   506
+  ]
+ },
+ "wandering_armor": {
+  "case_id": "wandering_armor-ga-s7202",
+  "run_id": "enemy-act2-r1-20261118",
+  "seed": 7202,
+  "size": [
+   457,
+   768
+  ]
+ },
+ "cold_snap": {
+  "case_id": "cold_snap-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   768,
+   458
+  ]
+ },
+ "dark_moon": {
+  "case_id": "dark_moon-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   527
+  ]
+ },
+ "droplet": {
+  "case_id": "droplet-ga-s8304",
+  "run_id": "enemy-act345-r3-20261118",
+  "seed": 8304,
+  "size": [
+   768,
+   586
+  ]
+ },
+ "dusk": {
+  "case_id": "dusk-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   517,
+   768
+  ]
+ },
+ "echo": {
+  "case_id": "echo-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   719,
+   768
+  ]
+ },
+ "eclipse": {
+  "case_id": "eclipse-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   507
+  ]
+ },
+ "ember_shard": {
+  "case_id": "ember_shard-ga-s8203",
+  "run_id": "enemy-act345-r2-20261118",
+  "seed": 8203,
+  "size": [
+   541,
+   768
+  ]
+ },
+ "flood_tide": {
+  "case_id": "flood_tide-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   768,
+   455
+  ]
+ },
+ "gate_keeper": {
+  "case_id": "gate_keeper-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   663,
+   768
+  ]
+ },
+ "glass_mole": {
+  "case_id": "glass_mole-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   449
+  ]
+ },
+ "gloam": {
+  "case_id": "gloam-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   471
+  ]
+ },
+ "gloom_twin": {
+  "case_id": "gloom_twin-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   453
+  ]
+ },
+ "halo": {
+  "case_id": "halo-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   746,
+   768
+  ]
+ },
+ "hollow_armor": {
+  "case_id": "hollow_armor-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   519,
+   768
+  ]
+ },
+ "ice_rock": {
+  "case_id": "ice_rock-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   700
+  ]
+ },
+ "ice_warden": {
+  "case_id": "ice_warden-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   768,
+   477
+  ]
+ },
+ "mirror_knight": {
+  "case_id": "mirror_knight-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   444,
+   768
+  ]
+ },
+ "old_statue": {
+  "case_id": "old_statue-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   768,
+   756
+  ]
+ },
+ "origin": {
+  "case_id": "origin-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   768,
+   457
+  ]
+ },
+ "pinwheel": {
+  "case_id": "pinwheel-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   768,
+   736
+  ]
+ },
+ "rapids": {
+  "case_id": "rapids-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   514
+  ]
+ },
+ "sand_gust": {
+  "case_id": "sand_gust-ga-s8301",
+  "run_id": "enemy-act345-r3-20261118",
+  "seed": 8301,
+  "size": [
+   768,
+   598
+  ]
+ },
+ "shade": {
+  "case_id": "shade-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   768,
+   556
+  ]
+ },
+ "shade_claw": {
+  "case_id": "shade_claw-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   542
+  ]
+ },
+ "small_shade": {
+  "case_id": "small_shade-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   768,
+   752
+  ]
+ },
+ "snowball": {
+  "case_id": "snowball-ga-s8303",
+  "run_id": "enemy-act345-r3-20261118",
+  "seed": 8303,
+  "size": [
+   768,
+   565
+  ]
+ },
+ "spark_shard": {
+  "case_id": "spark_shard-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   548,
+   768
+  ]
+ },
+ "stone_shard": {
+  "case_id": "stone_shard-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   545,
+   768
+  ]
+ },
+ "storm_hawk": {
+  "case_id": "storm_hawk-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   768,
+   494
+  ]
+ },
+ "tidal_serpent": {
+  "case_id": "tidal_serpent-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   492
+  ]
+ },
+ "tide_shard": {
+  "case_id": "tide_shard-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   542,
+   768
+  ]
+ },
+ "twin_shade": {
+  "case_id": "twin_shade-ga-s8102",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8102,
+  "size": [
+   768,
+   552
+  ]
+ },
+ "typhoon": {
+  "case_id": "typhoon-ga-s8103",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8103,
+  "size": [
+   768,
+   485
+  ]
+ },
+ "white_night": {
+  "case_id": "white_night-ga-s8101",
+  "run_id": "enemy-act345-r1-20261118",
+  "seed": 8101,
+  "size": [
+   768,
+   555
+  ]
+ }
+}

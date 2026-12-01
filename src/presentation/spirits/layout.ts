@@ -27,7 +27,7 @@ export const ART = {
 };
 
 /** .tb height 52 padding 0 20 gap 10, 아래 1px 선 · .tb-back gap 4 · .res gap 6, .ri 16 */
-export const TOP = { h: 52, padX: 20, gap: 10, line: 1, backGap: 4, backIcon: 14, resGap: 6, resIcon: 16 };
+export const TOP = { h: 52, padX: 20, gap: 10, line: 1, backGap: 4, backIcon: 14 };
 
 /** .q-id left 20 top 72 width 300 padding 16 20 16 radius 16 gap 8 */
 export const ID = {
@@ -42,6 +42,8 @@ export const ID = {
   per: { gap: 8, pad: [2, 10, 2, 10] as [number, number, number, number], radius: 6 },
   /** .q-stats margin-top 6 padding-top 12 border-top 1 gap 8 · .q-st gap 2 · b line-height 1.1 */
   stats: { mt: 6, pt: 12, line: 1, gap: 2, valueLh: 1.1 },
+  /** 장비 칸 (Q2-A f5 .gslots): margin-top 16 (카드 gap 8 + 8) padding-top 18 border-top 1 gap 26 */
+  equip: { mt: 8, pt: 18, gap: 26 },
 };
 
 /** .q-panel right 20 top 72 460×548 radius 16 */
@@ -54,7 +56,11 @@ export const PANEL = {
   /** .q-body padding 18 24 20 gap 18 · .q-sec gap 10 · h4 gap 8 */
   body: { pad: [18, 24, 20, 24] as [number, number, number, number], gap: 18, secGap: 10, headGap: 8 },
   /** .q-body.ov .q-sb grid 56 1fr 30, gap 14 12 · .q-bar height 6 radius 3 · .q-lg gap 6, i 10×4 */
-  statGrid: { labelW: 56, valueW: 30, rowGap: 14, colGap: 12, bar: 6, legend: { gap: 6, w: 10, h: 4, ml: 6 } },
+  statGrid: {
+    labelW: 56, valueW: 30, rowGap: 14, colGap: 12, bar: 6, legend: { gap: 6, w: 10, h: 4, ml: 6 },
+    /** 장비가 깎은 몫: 점선 테 (0066) */
+    equipLoss: { ring: 1, dash: 2 },
+  },
   /** .q-act height 48 radius 12 */
   action: { h: 48, radius: 12 },
   /** 작은 버튼 .q-learn height 30 padding 0 16, .btn radius 8 */
@@ -73,7 +79,6 @@ export const PANEL = {
   /** .q-awk padding-top 14 border-top 1 · .q-awkb gap 12 */
   foot: { pt: 14, line: 1, gap: 12 },
   /** .q-eps li height 52 gap 12 border-top 1 · .q-epn 26 */
-  episode: { h: 52, gap: 12, num: 26 },
 };
 
 /** .q-rail right 20 top 72 56×548 radius 16 padding 6 0 · .q-rt gap 10 · .q-badge.rt top 12 18, svg 11 */
@@ -101,8 +106,8 @@ export const STRIP = {
   /** .q-sort height 28 padding 0 10 radius 8 gap 4 svg 12 · .q-filt gap 4, span 30×26 radius 7 svg 14 */
   sort: { h: 28, padX: 10, radius: 8, gap: 4, icon: 12 },
   filter: { w: 30, h: 26, radius: 7, gap: 4, icon: 14 },
-  /** .q-party padding-top 8 border-top 1 gap 8 · b margin-left 4 · .q-pbtn height 28 padding 0 10 radius 8 */
-  party: { pt: 8, line: 1, gap: 8, numMl: 4, button: { h: 28, padX: 10, radius: 8 } },
+  /** .q-party padding-top 8 border-top 1 · b margin-left 4 */
+  party: { pt: 8, line: 1, numMl: 4 },
   /** .q-tiles gap 12 · .q-tile 96 padding 8 6 10 radius 12, 고른 타일 테 1.5, 위 꼭지 6 (top -9) */
   tiles: { gap: 12 },
   tile: {
@@ -123,3 +128,32 @@ export const STRIP = {
 
 /** 배지 공통 (.q-badge 20, svg 12) · 버튼 위 배지 .onbtn right -6 top -6 */
 export const BADGE = { d: 20, icon: 12, onButton: -6 };
+
+/** 갈래 고르기 창 (0047 S15 · 라운드 G1, P1 f7 바탕). 값은 G1 시안 CSS 그대로, 임시예요 */
+export const BRANCH = {
+  /** .bw-dim rgba(18,16,15,.6) 위 · .bw-tag left 24 top 20 34×34, svg 18 */
+  tag: { x: 24, y: 20, d: 34, icon: 18 },
+  /** .bw-p left 112 top 64 1056×672 radius 18 */
+  panel: { x: 112, y: 64, w: 1056, h: 672, radius: 18 },
+  /** .bw-head padding 18 28 14 gap 12 · .bw-face 56, 테 3 · .bw-el · .bw-role 18 · .bw-per padding 1 10 radius 10 ml 8 */
+  head: { pad: [18, 28, 14, 28] as [number, number, number, number], gap: 12, face: 56, faceRing: 3, icon: 18, per: { pad: [1, 10, 1, 10] as [number, number, number, number], radius: 10, ml: 8 } },
+  /** .bw-cmp inset 0 24 18 · 열 132 / 1fr / 1fr gap 16 · .bw-col radius 14 padding 0 16 (지금 열 0 4) · 고른 판 테 1.5 */
+  body: { padX: 24, padBottom: 18, nowW: 132, gap: 16, radius: 14, padX2: 16, nowPadX: 4, selRing: 1.5 },
+  /** .bw-r.h 68 · .bw-r.k 44 · .bw-r.s 44 · 줄 사이 선 1 · .bw-r gap 10 · 머리 얼굴 40 */
+  row: { head: 68, cond: 44, stat: 44, line: 1, gap: 10, face: 40, role: 22, cardsTop: 12, statIcon: 15 },
+  /** .bw-ph img 116×163, 카드 사이 12, 이름 위 6 */
+  card: { w: 116, h: 163, gap: 12, nameGap: 6 },
+  /** .bw-foot height 72 padding 0 28 gap 12 · 버튼 height 48 padding 0 22 radius 12 · 주 버튼 min 240 · kbd padding 0 6 radius 5 lh 18 */
+  foot: { h: 72, padX: 28, gap: 12, btnH: 48, btnPadX: 22, radius: 12, goMinW: 240, btnGap: 8, btnIcon: 16, kbd: { padX: 6, radius: 5, h: 18 } },
+  /** .brm height 22 padding 0 7 0 4 gap 3 radius 11 · .brs 13 테 1.2 radius 4 · .lg height 36 padding 0 13 0 8 gap 7 · .brs 20 */
+  mark: { h: 22, padL: 4, padR: 7, gap: 3, slot: 13, lg: { h: 36, padL: 8, padR: 13, gap: 7, slot: 20 } },
+  /** .cmark right -9 top -10, 바깥 테 3 (--floor) */
+  cardMark: { dx: 9, dy: 10, ring: 3 },
+  /** .bw-r.k gap 8 · .klk 15 · .kok 13 · .ksep 1×14 margin 0 2 · .kbar height 8 min 48 radius 4 · .chip3 height 24 padding 0 9 gap 5 svg 14 */
+  cond: { gap: 8, lock: 15, ok: 13, okGap: 3, sep: { w: 1, h: 14, mx: 2 }, bar: { h: 8, minW: 48 }, chip: { h: 24, padX: 9, gap: 5, icon: 14 } },
+  /** 잠긴 갈래: 능력치·카드·얼굴 opacity .42, 머리 표지 .7 */
+  lockAlpha: 0.42,
+  lockMarkAlpha: 0.7,
+  /** .bw-bg filter blur(5px): 아래 화면 흐림 (Phaser Blur quality · x · y · strength, 눈으로 맞춘 임시 값) */
+  blur: { quality: 1, x: 2, y: 2, strength: 2 },
+};

@@ -58,11 +58,11 @@ export const tokens = {
     }
   },
   "font": {
-    "display": "Orbit, Pretendard, sans-serif",
-    "title": "Orbit, Pretendard, sans-serif",
-    "body": "Orbit, Pretendard, sans-serif",
-    "number": "Orbit, Pretendard, sans-serif",
-    "caption": "Orbit, Pretendard, sans-serif"
+    "display": "Pretendard, sans-serif",
+    "title": "Pretendard, sans-serif",
+    "body": "Pretendard, sans-serif",
+    "number": "Pretendard, sans-serif",
+    "caption": "Pretendard, sans-serif"
   },
   "size": {
     "text": {
@@ -118,38 +118,24 @@ export const tokens = {
       "glass": "rgba(31,29,27,.76)",
       "glassD": "rgba(31,29,27,.86)",
       "glassLine": "rgba(246,241,233,.14)",
-      "plate": "rgba(24,23,22,.74)",
       "chip": "#46423e",
       "face": "#3a3734",
       "paper": "#e9e6df",
-      "paper2": "#dcd8cf",
       "paperInk": "#2a2724",
       "pMute": "#6d6862",
-      "cardLine": "#c6c0b5",
-      "art": "#b7b1a6",
-      "off": "#aaa69f",
-      "off2": "#9c9891",
-      "offLine": "#7d7a75",
-      "offInk": "#55524e",
       "mana": "#34302c",
       "manaInk": "#f3efe8",
-      "material": {
-        "fire": "#e9e0d7",
-        "fireEdge": "#c4b2a4",
-        "water": "#dfe3e1",
-        "waterEdge": "#adbab7",
-        "wind": "#e6e5e1",
-        "windEdge": "#c2c3bf",
-        "wood": "#e2e3d9",
-        "woodEdge": "#b7bba6"
-      },
       "el": {
         "fire": "#c99a88",
         "water": "#8eaab0",
         "wood": "#9eab8b",
         "wind": "#b4b8b0",
         "light": "#c9bb93",
-        "none": "#a59f96"
+        "none": "#a59f96",
+        "earth": "#b8a27c",
+        "electric": "#d3c57a",
+        "ice": "#a3c6d6",
+        "shadow": "#a195b8"
       },
       "sil": {
         "star": "#8c887f",
@@ -157,24 +143,12 @@ export const tokens = {
         "jelly": "#7f898b"
       },
       "glassThin": "rgba(31,29,27,.5)",
-      "barTrack": "rgba(246,241,233,.14)",
-      "chipSoft": "rgba(246,241,233,.08)",
-      "chipSofter": "rgba(246,241,233,.07)",
-      "plateLine": "rgba(246,241,233,.06)",
       "debuffLine": "rgba(246,241,233,.32)",
       "groundShade": "rgba(0,0,0,.35)",
-      "cardOff": "#bdb9b2",
-      "cardOffLine": "#8d8983",
-      "cardOffWin": "#b1ada6",
-      "cardOffInk": "#34312e",
-      "up": "#3f6b38",
-      "upOff": "#2f5229",
       "markBg": "#3a3633",
       "markInk": "#f3efe8",
       "whyBg": "#2f2c29",
       "whyInk": "#f3efe8",
-      "bandShine": "rgba(255,255,255,.5)",
-      "bandShineOff": "rgba(255,255,255,.25)",
       "groupFill": "rgba(246,241,233,.05)",
       "groupLine": "rgba(246,241,233,.07)",
       "groupFaceRing": "#2b2927",
@@ -182,16 +156,10 @@ export const tokens = {
       "endCalm": "rgba(246,241,233,.06)",
       "endCalmLine": "rgba(246,241,233,.28)",
       "tipShadow": "rgba(0,0,0,.4)",
-      "bubble": "#f2efe9",
-      "bubbleSub": "#4c4844",
-      "bubbleWhy": "#7a2f24",
-      "bubbleShadow": "rgba(0,0,0,.45)",
       "cardLiftShadow": "rgba(0,0,0,.5)",
-      "cardLiftShine": "rgba(255,255,255,.6)",
       "pvFill": "rgba(122,69,119,.26)",
-      "pvBlockFill": "rgba(122,69,119,.28)",
       "aimGlow": "rgba(201,155,196,.45)",
-      "ghostStripe": "rgba(217,120,106,.35)",
+      "scrimDeep": "rgba(22,20,19,.82)",
       "scrim": "rgba(22,20,19,.55)",
       "glassSel": "rgba(246,241,233,.09)",
       "ink3Spirit": "#a39c92",
@@ -200,6 +168,8 @@ export const tokens = {
         "12": "rgba(246,241,233,.12)",
         "14": "rgba(246,241,233,.14)",
         "16": "rgba(246,241,233,.16)",
+        "20": "rgba(246,241,233,.2)",
+        "50": "rgba(246,241,233,.5)",
         "04": "rgba(246,241,233,.04)",
         "05": "rgba(246,241,233,.05)",
         "06": "rgba(246,241,233,.06)",
@@ -208,68 +178,66 @@ export const tokens = {
         "09": "rgba(246,241,233,.09)"
       },
       "ringOuter": "rgba(31,29,27,.92)",
-      "tileOrd": "rgba(31,29,27,.86)"
+      "tileOrd": "rgba(31,29,27,.86)",
+      "stageHi": "#2b2826",
+      "stageLo": "#1c1a19",
+      "gold": "#d6ad62",
+      "stat": {
+        "power": "#ee9a5c",
+        "guard": "#8fb0dc",
+        "focus": "#7cc6c0"
+      },
+      "rarity": {
+        "common": "#c3c8cb",
+        "advanced": "#8079e0",
+        "rare": "#e5799c"
+      }
     },
     "text": {
       "battle": {
-        "where": "14px",
-        "whereNum": "15px",
-        "orderLabel": "13px",
-        "orderNum": "12px",
+        "orderPlace": "12px",
+        "orderState": "14px",
+        "orderNum": "13px",
+        "orderMore": "12px",
         "hp": "16px",
-        "hpMax": "12px",
-        "incoming": "15px",
-        "incomingLabel": "12px",
+        "incoming": "13px",
         "chip": "13px",
-        "block": "14px",
-        "tag": "12px",
+        "tipTag": "12px",
+        "block": "13px",
         "intentOrder": "12px",
-        "intentAmount": "19px",
-        "intentAmountDebuff": "16px",
-        "intentLabel": "14px",
-        "intentTo": "12px",
-        "intentAll": "13px",
+        "intentAmount": "17px",
+        "intentAmountDebuff": "15px",
+        "intentMult": "12px",
         "cardCost": "14px",
-        "cardValue": "22px",
-        "cardValueTwo": "15px",
-        "cardMult": "11px",
-        "cardUp": "11px",
+        "cardValue": "16px",
+        "cardMult": "12px",
         "cardName": "12px",
-        "cardWhy": "11.5px",
-        "cardMark": "11px",
+        "cardMark": "12px",
         "mana": "32px",
         "manaMax": "15px",
-        "manaLabel": "12px",
         "endTurn": "18px",
-        "endSub": "12px",
-        "endSubNum": "13px",
         "pile": "13px",
         "tipBody": "12.5px",
         "tipTitle": "15px",
         "tipChip": "12px",
         "tipStrong": "14px",
-        "bubbleText": "13px",
-        "bubbleStrong": "14.5px",
-        "bubbleCalc": "12px",
-        "bubbleCalcStrong": "13px",
-        "bubbleWhy": "12.5px",
-        "bubbleOwner": "12px",
-        "pvFrom": "12px",
-        "pvIncomingFrom": "13px",
-        "pvArrow": "12px",
-        "pvHp": "17px",
-        "hit": "16px"
+        "hit": "16px",
+        "tipResult": "20px",
+        "cardBigName": "14px",
+        "cardBigValue": "15px",
+        "cardBigText": "12px",
+        "cardBigStrong": "13px",
+        "cardWhy": "12px"
       },
       "spirits": {
-        "res": "16px",
         "back": "13px",
         "here": "14px",
         "stage": "12.5px",
-        "chip": "10.5px",
+        "chip": "12px",
         "name": "38px",
         "tags": "13px",
         "per": "14px",
-        "statLabel": "11.5px",
+        "statLabel": "12px",
         "stat": "22px",
         "tab": "14px",
         "tabCount": "12px",
@@ -278,16 +246,14 @@ export const tokens = {
         "secNum": "14px",
         "sbLabel": "13px",
         "sbValue": "13px",
-        "legend": "11.5px",
+        "legend": "12px",
         "action": "16px",
         "stageHead": "16px",
-        "small": "11.5px",
-        "chipName": "11.5px",
+        "small": "12px",
+        "chipName": "12px",
         "ep": "14px",
-        "epSide": "12.5px",
-        "epNum": "12px",
         "railTab": "13.5px",
-        "railCount": "11px",
+        "railCount": "12px",
         "factLabel": "12px",
         "factValue": "24px",
         "factValueFin": "20px",
@@ -298,173 +264,150 @@ export const tokens = {
         "tool": "12.5px",
         "partyNum": "15px",
         "tileName": "13px"
-      }
-    },
-    "pattern": {
-      "material": {
-        "fire": [
-          {
-            "kind": "dots",
-            "at": [
-              0.31,
-              0.62
-            ],
-            "color": "rgba(98,58,36,.42)",
-            "solid": 0.55,
-            "fade": 0.95,
-            "tile": [
-              9,
-              11
-            ]
-          },
-          {
-            "kind": "dots",
-            "at": [
-              0.7,
-              0.24
-            ],
-            "color": "rgba(98,58,36,.3)",
-            "solid": 0.5,
-            "fade": 0.9,
-            "tile": [
-              13,
-              17
-            ]
-          },
-          {
-            "kind": "dots",
-            "at": [
-              0.18,
-              0.4
-            ],
-            "color": "rgba(98,58,36,.5)",
-            "solid": 0.8,
-            "fade": 1.2,
-            "tile": [
-              29,
-              23
-            ]
-          },
-          {
-            "kind": "dots",
-            "at": [
-              0.6,
-              0.7
-            ],
-            "color": "rgba(255,248,236,.7)",
-            "solid": 0.6,
-            "fade": 1,
-            "tile": [
-              19,
-              13
-            ]
-          }
-        ],
-        "water": [
-          {
-            "kind": "linear",
-            "deg": 180,
-            "stops": [
-              [
-                "rgba(255,255,255,.45)",
-                0
-              ],
-              [
-                "rgba(255,255,255,.08)",
-                0.3
-              ],
-              [
-                "rgba(255,255,255,0)",
-                0.5
-              ]
-            ]
-          },
-          {
-            "kind": "linear",
-            "deg": 112,
-            "stops": [
-              [
-                "rgba(255,255,255,0)",
-                0.3
-              ],
-              [
-                "rgba(255,255,255,.25)",
-                0.41
-              ],
-              [
-                "rgba(255,255,255,0)",
-                0.52
-              ]
-            ]
-          },
-          {
-            "kind": "linear",
-            "deg": 180,
-            "stops": [
-              [
-                "rgba(60,104,108,0)",
-                0.55
-              ],
-              [
-                "rgba(60,104,108,.14)",
-                1
-              ]
-            ]
-          }
-        ],
-        "wind": [
-          {
-            "kind": "repeating",
-            "deg": 172,
-            "stops": [
-              [
-                "rgba(85,96,102,.07)",
-                {
-                  "px": 0
-                }
-              ],
-              [
-                "rgba(85,96,102,.07)",
-                {
-                  "px": 0.6
-                }
-              ],
-              [
-                "rgba(85,96,102,0)",
-                {
-                  "px": 0.6
-                }
-              ],
-              [
-                "rgba(85,96,102,0)",
-                {
-                  "px": 3
-                }
-              ]
-            ]
-          },
-          {
-            "kind": "linear",
-            "deg": 172,
-            "stops": [
-              [
-                "rgba(255,255,255,0)",
-                0.2
-              ],
-              [
-                "rgba(255,255,255,.35)",
-                0.4
-              ],
-              [
-                "rgba(255,255,255,0)",
-                0.6
-              ]
-            ]
-          }
-        ]
+      },
+      "result": {
+        "gold": "30px",
+        "goldPlus": "18px",
+        "name": "19px",
+        "level": "13px",
+        "hp": "30px",
+        "hpMax": "15px",
+        "stat": "20px",
+        "statOn": "24px",
+        "button": "16px",
+        "buttonGold": "17px",
+        "was": "15px",
+        "deck": "22px",
+        "price": "17px",
+        "service": "18px",
+        "servicePrice": "16px",
+        "equipName": "18px",
+        "equipMeta": "12px",
+        "statDelta": "16px",
+        "tipTitle": "15px",
+        "tipTag": "12px",
+        "tipBody": "12.5px",
+        "tipStat": "18px"
+      },
+      "runScreen": {
+        "record": "14px",
+        "story": "18px",
+        "eventName": "20px",
+        "optLabel": "17px",
+        "optText": "14px",
+        "keep": "15px",
+        "onlyNum": "20px",
+        "onlyWas": "14px"
+      },
+      "branch": {
+        "name": "26px",
+        "level": "13px",
+        "branchNum": "24px",
+        "mark": "13px",
+        "stat": "22px",
+        "statSame": "19px",
+        "gain": "15px",
+        "cond": "14px",
+        "count": "17px",
+        "countUnit": "13px",
+        "button": "16px",
+        "kbd": "12px",
+        "cardName": "12px"
+      },
+      "home": {
+        "logo": "44px",
+        "item": "16px",
+        "badge": "12px",
+        "floor": "17px",
+        "primary": "24px"
+      },
+      "join": {
+        "name": "30px",
+        "hero": "40px",
+        "chip": "15px",
+        "cta": "18px"
+      },
+      "depart": {
+        "button": "17px",
+        "kbd": "12px"
       }
     },
     "motion": {
+      "garden": {
+        "sky": {
+          "drift": 14,
+          "period": 126
+        },
+        "cloud": {
+          "speed": 5,
+          "farSpeed": 3.2,
+          "alpha": 0.7,
+          "farAlpha": 0.45,
+          "y": 120,
+          "farY": 238,
+          "farScale": 0.7
+        },
+        "wind": {
+          "slow": 7.85,
+          "slowWeight": 0.6,
+          "slower": 17,
+          "slowerWeight": 0.4,
+          "gustEvery": 9,
+          "gustLength": 2.25,
+          "gust": 1.2
+        },
+        "tree": {
+          "sway": 5,
+          "curve": 1.5,
+          "lag": 0.5,
+          "clumpSway": 1.8,
+          "clumpLift": 0.6,
+          "clumpLag": 1.1,
+          "clumpTurn": 0.8,
+          "flutter": 0.5,
+          "flutterPeriod": 1.7
+        },
+        "star": {
+          "alpha": 0.35,
+          "size": 5.2,
+          "fastest": 2.6,
+          "slowest": 10.5
+        },
+        "light": {
+          "alpha": 0.1,
+          "flicker": 0.05,
+          "jitter": 0.03,
+          "flickerSpeed": 2.1,
+          "jitterSpeed": 7.3
+        },
+        "firefly": {
+          "count": 22,
+          "periodMin": 3.5,
+          "periodMax": 9.5,
+          "onMin": 0.25,
+          "onMax": 0.65,
+          "roam": 64,
+          "halo": 16,
+          "core": 2.4,
+          "sizeMin": 0.55,
+          "sizeMax": 1.45,
+          "farScale": 0.45,
+          "nearScale": 1.35,
+          "dimmest": 0.45
+        },
+        "smoke": {
+          "rise": 95,
+          "drift": 70,
+          "period": 14.3,
+          "count": 9,
+          "alpha": 0.22,
+          "size": 25,
+          "wind": 0.2,
+          "lag": 2,
+          "start": 5,
+          "wobble": 4
+        }
+      },
       "spiritSwap": {
         "duration": "240ms",
         "easing": [
@@ -482,6 +425,165 @@ export const tokens = {
           0.2,
           1
         ]
+      },
+      "lethal": {
+        "duration": "1100ms",
+        "easing": [
+          0.42,
+          0,
+          0.58,
+          1
+        ],
+        "peak": 0.4,
+        "scale": 1.25
+      },
+      "lossPulse": {
+        "duration": "1100ms",
+        "easing": [
+          0.42,
+          0,
+          0.58,
+          1
+        ],
+        "peak": 0.45,
+        "low": 0.25
+      },
+      "playback": {
+        "step": "450ms",
+        "fastStep": "250ms"
+      },
+      "orderToken": {
+        "act": {
+          "duration": "220ms",
+          "scale": 1.16
+        },
+        "cut": {
+          "duration": "420ms",
+          "peak": 0.85
+        },
+        "enter": {
+          "duration": "200ms",
+          "delay": "120ms",
+          "stagger": "50ms",
+          "from": 0.85,
+          "easing": [
+            0.3,
+            1.5,
+            0.5,
+            1
+          ]
+        },
+        "cursor": {
+          "grow": "200ms"
+        },
+        "leave": {
+          "duration": "160ms"
+        }
+      },
+      "join": {
+        "easing": [
+          0.3,
+          0.7,
+          0.2,
+          1
+        ],
+        "fade": {
+          "delay": "300ms",
+          "duration": "400ms"
+        },
+        "move": {
+          "delay": "600ms",
+          "duration": "800ms"
+        },
+        "halo": {
+          "delay": "1100ms",
+          "duration": "1100ms"
+        },
+        "hop": {
+          "delay": "1600ms",
+          "duration": "420ms"
+        },
+        "info": {
+          "delay": "2000ms",
+          "duration": "450ms"
+        },
+        "party": {
+          "delay": "2300ms",
+          "duration": "350ms"
+        },
+        "face": {
+          "delay": "2450ms",
+          "duration": "420ms"
+        },
+        "cta": {
+          "delay": "2900ms",
+          "duration": "350ms"
+        }
+      },
+      "screen": {
+        "out": {
+          "duration": "120ms"
+        },
+        "in": {
+          "duration": "240ms"
+        }
+      },
+      "hit": {
+        "lunge": {
+          "duration": "220ms",
+          "distance": 14
+        },
+        "recoil": {
+          "delay": "110ms",
+          "duration": "240ms",
+          "distance": 8
+        },
+        "pill": {
+          "hold": "180ms",
+          "fade": "160ms",
+          "rise": 10
+        },
+        "trail": {
+          "duration": "240ms"
+        },
+        "down": {
+          "duration": "240ms",
+          "alpha": 0.35
+        }
+      },
+      "hand": {
+        "stagger": "40ms",
+        "leave": "120ms"
+      },
+      "reveal": {
+        "stagger": "60ms"
+      },
+      "musicFade": {
+        "duration": "600ms"
+      },
+      "cardNote": {
+        "delay": "500ms"
+      }
+    },
+    "effect": {
+      "unplayable": {
+        "grayscale": 1,
+        "contrast": 0.7,
+        "brightness": 1.1,
+        "opacity": 0.62
+      }
+    },
+    "order": {
+      "allyScale": 0.8,
+      "bundleMax": 4,
+      "pastOpacity": 0.5,
+      "ring": {
+        "width": 2,
+        "gap": 3
+      },
+      "badge": {
+        "ratio": 0.42,
+        "deg": 45
       }
     }
   }
