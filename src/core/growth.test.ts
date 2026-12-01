@@ -71,7 +71,7 @@ describe("판 안 성장 (0157)", () => {
     expect(evolve(lv4, got, "spread").branch).toBe("spread");
   });
 
-  it("레벨에 닿았는데 열린 갈래가 없으면 모든 갈래가 열려요 (0175)", () => {
+  it("레벨에 닿았는데 열린 갈래가 없으면 모든 갈래가 열려요 (0176)", () => {
     const lv3 = fox(L[2]), lv4 = fox(L[3]);
     expect(evolveChoices(lv3).map((c) => c.open)).toEqual([false, false]);
     expect(evolveChoices(lv4).map((c) => c.ok)).toEqual([true, true]);
