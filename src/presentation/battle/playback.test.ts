@@ -85,4 +85,32 @@ describe("턴 재생", () => {
     // 마지막 행동 뒤(턴 끝 · 다음 턴 시작)에 HP가 바뀌지 않았을 때만 견줘요
     if (after.length === 0) expect(last.allies.map((a) => a.hp)).toEqual(s.battle.spirits.map((x) => x.hp));
   });
+
+  it("같은 턴 안에서 늦춰지면 표를 시각 순서로 다시 나눠요: 앞지른 카드 토큰은 적 칸 앞으로, 번호는 다시 매겨요 (0077 5번)", () => {
+    const { before } = turn(7, 0);
+    const slot = (key: string, enemy: number, at: number) => ({ key, n: 0, art: "en-1", action: "i-attack", enemy, at });
+    const card = (key: string, end: number) => ({ key, face: "fire_fox", icon: "i-spark", end });
+    const vm = { ...before, order: { ...before.order, bands: undefined, slots: [slot("a", 0, 1000), slot("b", 1, 2000)], bundles: [[], [card("c1", 1500), card("c2", 1900)], [card("c3", 2500)]] } };
+    const events = [
+      { k: "delay", uid: 11, ms: 700, nextTurn: false },
+      { k: "spiritAct", id: "fire_fox", card: "" },
+    ] as unknown as Parameters<typeof playbackFrames>[2];
+    const frames = playbackFrames(vm, { allies: ["fire_fox"], enemies: [11, 12] }, events);
+    const last = frames[frames.length - 1].order;
+    // a는 1700으로 밀려 c1(1500) 뒤, c2(1900) 앞
+    expect(last.slots.map((x) => [x.key, x.n])).toEqual([["a", 1], ["b", 2]]);
+    expect(last.bundles?.map((l) => l.map((t) => t.key))).toEqual([["c1"], ["c2"], ["c3"]]);
+    // 첫 장면(재생 시작)은 그대로
+    expect(frames[0].order.bundles?.map((l) => l.map((t) => t.key))).toEqual([[], ["c1", "c2"], ["c3"]]);
+  });
+
+  it("늦춰져 다른 적 행동을 지나가면 적 칸 순서와 번호가 바뀌어요", () => {
+    const { before } = turn(7, 0);
+    const slot = (key: string, enemy: number, at: number) => ({ key, n: 0, art: "en-1", action: "i-attack", enemy, at });
+    const vm = { ...before, order: { ...before.order, bands: undefined, slots: [slot("a", 0, 1000), slot("b", 1, 2000)], bundles: [[], [{ key: "c1", face: "fire_fox", icon: "i-spark", end: 1500 }], []] } };
+    const events = [{ k: "delay", uid: 11, ms: 1500, nextTurn: false }, { k: "enemyAct", uid: 12, move: "" }] as unknown as Parameters<typeof playbackFrames>[2];
+    const last = playbackFrames(vm, { allies: ["fire_fox"], enemies: [11, 12] }, events).at(-1)!.order;
+    expect(last.slots.map((x) => [x.key, x.n])).toEqual([["b", 1], ["a", 2]]);
+    expect(last.bundles?.map((l) => l.map((t) => t.key))).toEqual([["c1"], [], []]);
+  });
 });
