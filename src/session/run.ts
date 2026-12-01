@@ -6,6 +6,7 @@ import { RUN_SAVE_VERSION, Run, type BattleReward, type MapNode, type RunOptions
 import { GROWTH } from "../core/data";
 import type { BattleTier } from "../core/growth";
 import type { DeedTally } from "./deeds";
+import type { BattleStats } from "./playtest";
 import { upgradeGarden } from "./garden";
 import { upgradeSave, type SaveStep } from "./migrate";
 
@@ -52,6 +53,8 @@ export interface BattleOutcome {
   spirits: { id: string; hp: number; downed: boolean }[];
   /** 이 전투에서 센 자람 조건 (0021 · 0045). 이긴 전투만 쌓여요 */
   deeds?: DeedTally;
+  /** 플레이테스트 기록에만 쓰는 셈 (턴 · 순서 바꿈 · 첫 카드까지 시간). 판에는 영향이 없어요 */
+  stats?: BattleStats;
 }
 
 export interface RunSaveFile {

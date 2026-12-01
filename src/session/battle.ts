@@ -4,6 +4,7 @@ import { Battle, type BCard, type BattleEvent, type Ref } from "../core/battle";
 import { Rng } from "../core/rng";
 import type { Run } from "../core/run";
 import { tallyDeeds, type DeedTally } from "./deeds";
+import type { BattleStats } from "./playtest";
 import type { BattleOutcome } from "./run";
 
 export type BattleCommand =
@@ -25,6 +26,10 @@ export class BattleSession {
   readonly act: number;
   /** 이 전투에서 정령마다 센 자람 조건 (0021 · 0045) */
   private deeds: DeedTally = {};
+  /** 플레이테스트 기록용 셈: 연 때 · 첫 카드를 놓은 때 · 되돌린 횟수 */
+  private readonly openedAt = Date.now();
+  private firstPlayAt?: number;
+  private undos = 0;
 
   /** 판의 지금 상태로 전투를 열어요. 난수는 판의 난수에서 하나 뽑아 써요 (legacy와 같은 자리) */
   constructor(run: Run, enemies: string[]) {
@@ -50,12 +55,14 @@ export class BattleSession {
     switch (cmd.kind) {
       case "play":
         if (!b.play(cmd.uid, cmd.target)) return [];
+        this.firstPlayAt ??= Date.now();
         break;
       case "endTurn":
         b.endTurn();
         break;
       case "release":
         if (!b.release(cmd.id)) return [];
+        this.firstPlayAt ??= Date.now();
         break;
       case "fall":
         if (!b.chooseFall(cmd.cards)) return [];
@@ -65,6 +72,7 @@ export class BattleSession {
         break;
       case "undo":
         if (!b.undo()) return [];
+        this.undos++;
         break;
     }
     const events = b.drain();
@@ -81,6 +89,11 @@ export class BattleSession {
   outcome(): BattleOutcome {
     const b = this.battle;
     if (!this.over) throw new Error("전투가 아직 끝나지 않았어요");
-    return { won: b.result === "victory", spirits: b.spirits.map((s) => ({ id: s.id, hp: s.hp, downed: s.downed })), deeds: this.deeds };
+    return { won: b.result === "victory", spirits: b.spirits.map((s) => ({ id: s.id, hp: s.hp, downed: s.downed })), deeds: this.deeds, stats: this.stats() };
+  }
+
+  /** 플레이테스트 기록용 셈 (끝난 전투는 outcome에 담겨요) */
+  stats(): BattleStats {
+    return { turns: this.battle.turn, reorders: this.undos, ...(this.firstPlayAt !== undefined ? { firstCardMs: this.firstPlayAt - this.openedAt } : {}) };
   }
 }

@@ -8,6 +8,7 @@ import { defaultFront, toRunSpirit, type Garden } from "../core/garden";
 import { Rng } from "../core/rng";
 import type { Run, RunOptions } from "../core/run";
 import type { Element } from "../core/types";
+import { RunNotes, readRunLog, setRunNotes, type RunLogEntry } from "./playtest";
 
 /** 끝난 판 하나 (판 결과 화면, 0046). before = 떠날 때의 정원, after = 판을 닫은 뒤의 정원 */
 export interface RunRecord {
@@ -39,24 +40,7 @@ export interface SaveRecovery {
 
 export const SAVE_KEYS = { garden: "garden", run: "run", runLog: "runlog" } as const;
 
-/**
- * 끝난 판 한 줄 (플레이테스트용 로컬 기록, docs/release/PLAYTEST.md). 이 기계의 저장 폴더에만 남고 어디로도 보내지 않아요.
- * 어느 막 · 어느 층에서 어떻게 끝났는지만 적어요.
- */
-export interface RunLogEntry {
-  /** 끝난 시각 (ISO) */
-  at: string;
-  seed: number;
-  party: string[];
-  /** 끝난 막과 층 (지도에 들어서기 전이면 0층) */
-  act: number;
-  floor: number;
-  /** 들어간 전투 칸 수 */
-  fights: number;
-  end: "victory" | "defeat" | "abandon";
-  /** 이 판이 가는 마지막 막 (데모는 2) */
-  lastAct: number;
-}
+export type { RunLogEntry } from "./playtest";
 
 /** 기록은 최근 이만큼만 남겨요 */
 const RUN_LOG_MAX = 200;
@@ -81,6 +65,8 @@ export class GameSession {
   /** 마지막으로 남긴 판 저장 (메인으로 나갔다 올 때 그 칸의 처음으로 되돌려요) */
   private runText?: string;
   private writes: Promise<void> = Promise.resolve();
+  /** 지금 판의 플레이테스트 기록 (판이 닫힐 때 한 줄로 남겨요) */
+  private notes?: RunNotes;
   /** 켤 때 저장을 복구했으면 무엇을 했는지 */
   recovery: SaveRecovery = {};
   /** 저장을 못 읽거나 못 썼을 때 알릴 곳 (오류 기록) */
@@ -157,6 +143,7 @@ export class GameSession {
         if (recovery.garden === "reset" || !owned) throw new Error("정원과 맞지 않는 판이에요");
         game.attach(run);
         game.runText = runText;
+        game.track(new RunNotes(true));
       } catch (e) {
         failed("판 저장을 못 읽었어요.", e);
         recovery.run = "dropped";
@@ -206,6 +193,7 @@ export class GameSession {
     }
     const run = RunSession.start(opts);
     this.attach(run);
+    if (!this.trialOpts) this.track(new RunNotes());
     this.saveRun();
     return run;
   }
@@ -250,6 +238,8 @@ export class GameSession {
    */
   finishBattle(outcome: BattleOutcome): BattleWin | undefined {
     const run = this.need();
+    const phase = run.phase;
+    if (phase.kind === "battle") this.notes?.battle(phase.enemies, outcome.won, outcome.stats);
     const win = run.finishBattle(outcome);
     if (win && !this.trialOpts) this.garden.dispatch({ kind: "grantBattle", tier: win.tier });
     if (run.phase.kind === "over") this.close(run);
@@ -284,7 +274,8 @@ export class GameSession {
     const victory = run.phase.kind === "over" && run.phase.victory;
     if (!this.trialOpts) this.garden.dispatch({ kind: "endRun", done: { party: run.run.spirits.map((s) => ({ id: s.id, personality: s.personality })), victory } });
     this._last = { run: run.run, victory, before, after: this.garden.state };
-    if (!this.trialOpts) this.logRun({ at: new Date().toISOString(), seed: run.run.opts.seed, party: run.party, act: run.run.act, floor: run.run.current?.floor ?? 0, fights: run.run.fights, end: victory ? "victory" : abandoned ? "abandon" : "defeat", lastAct: run.run.lastAct });
+    if (!this.trialOpts) this.logRun({ at: new Date().toISOString(), seed: run.run.opts.seed, party: run.party, act: run.run.act, floor: run.run.current?.floor ?? 0, fights: run.run.fights, end: victory ? "victory" : abandoned ? "abandon" : "defeat", lastAct: run.run.lastAct, ...this.notes?.entry() });
+    this.track(undefined);
     this._run = undefined;
     this.runText = undefined;
     if (this.store) this.queue(() => this.store!.remove(SAVE_KEYS.run));
@@ -298,6 +289,11 @@ export class GameSession {
   private need(): RunSession {
     if (!this._run) throw new Error("진행 중인 판이 없어요");
     return this._run;
+  }
+
+  private track(notes: RunNotes | undefined) {
+    this.notes = notes;
+    setRunNotes(notes);
   }
 
   private attach(run: RunSession) {
@@ -317,18 +313,13 @@ export class GameSession {
     if (this.store) this.queue(() => this.store!.write(key, text));
   }
 
-  /** 끝난 판을 기록 끝에 덧붙여요. 기록이 깨져 있으면 새로 시작해요 */
+  /** 끝난 판을 기록 끝에 덧붙여요 (플레이테스트용, docs/release/PLAYTEST.md). 기록이 깨져 있으면 새로 시작해요 */
   private logRun(entry: RunLogEntry) {
     const store = this.store;
     if (!store) return;
     this.queue(async () => {
-      let log: RunLogEntry[] = [];
-      try {
-        const parsed: unknown = JSON.parse((await store.read(SAVE_KEYS.runLog)) ?? "[]");
-        if (Array.isArray(parsed)) log = parsed as RunLogEntry[];
-      } catch {
-        // 깨진 기록은 버려요
-      }
+      // 깨진 기록은 버리고, 옛 줄(v1)은 그대로 둬요
+      const log = readRunLog(await store.read(SAVE_KEYS.runLog));
       await store.write(SAVE_KEYS.runLog, JSON.stringify([...log, entry].slice(-RUN_LOG_MAX)));
     });
   }
