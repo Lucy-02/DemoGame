@@ -1,12 +1,14 @@
 import { STATUSES } from "../../core/battle/statuses";
-import { ELEMENT_NAME } from "../../core/data";
+import { ELEMENT_NAME, currentLocale } from "../../core/data";
 import { termOfIcon } from "../glossary/terms";
+import { localized, term } from "../l10n";
 
 // 전투 화면 문구. 받을 피해·앞열·약점·방어도·속성은 필드에서 기호로 그리고, 가리키면 뜨는 한 줄 풀이에만 글로 써요
 /** ① (U+2460) */
 const CIRCLED_ONE = 0x2460;
+const circled = (n: number) => String.fromCharCode(CIRCLED_ONE + n - 1);
 
-export const COPY = {
+export const COPY = localized("battle", {
   turn: "턴",
   myTurn: "내 차례",
   playing: "재생 중",
@@ -33,8 +35,8 @@ export const COPY = {
   /** 순서표 토큰 풀이의 칩 (0074 9번 · 0067). 순서는 원 숫자, 아군 카드는 그 적 "앞" */
   order: {
     card: "카드", charge: "차징", gap: "허점", breakable: "브레이크 가능",
-    n: (n: number) => String.fromCharCode(CIRCLED_ONE + n - 1),
-    before: (n: number) => `${String.fromCharCode(CIRCLED_ONE + n - 1)} 앞`,
+    n: circled,
+    before: (n: number) => `${circled(n)} 앞`,
   },
   /** 특성 칩 풀이 (0096, 이름은 임시: TODO_NAMES 2절). 효과문은 합니다체 (TEXT_RULES 1절) */
   trait: {
@@ -50,12 +52,48 @@ export const COPY = {
   },
   /** 적 이름 옆 등급 꼬리표 */
   rank: { elite: "정예", boss: "보스" } as Record<string, string | undefined>,
-};
+}, {
+  en: {
+    turn: "Turn",
+    myTurn: "Your Turn",
+    playing: "Playing",
+    endTurn: "End Turn",
+    pick: {
+      fall: (n: number) => `Pick ${n} ${term("fall")}`,
+      hold: (n: number) => `Pick ${n} to ${term("hold")}`,
+      showField: "View Field",
+      confirmHold: term("hold"),
+    },
+    element: "Element",
+    block: term("block"),
+    incoming: "Incoming",
+    incomingSub: "Total damage you take this enemy phase",
+    weak: term("weakness"),
+    front: term("front"),
+    floor: (n: number) => `Floor ${n}`,
+    order: {
+      card: "Card", charge: term("charge"), gap: term("opening"), breakable: `${term("break")} ready`,
+      before: (n: number) => `Before ${circled(n)}`,
+    },
+    trait: {
+      reflect: term("trait.reflect"),
+      reflectSub: (pct: number) => `Each turn, return ${pct}% of the first damage taken to the attacking spirit.`,
+      haste: term("trait.haste"),
+      hasteSub: "Other enemies act sooner.",
+    },
+    band: {
+      title: term("discharge"), chip: (n: number) => `${term("discharge")} ${n}`,
+      sub: (n: number) => `Deal ${n} damage to the owner of each card that ends in this window.`,
+    },
+    rank: { elite: "Elite", boss: "Boss" },
+  },
+});
 
 /** 속성 기호(el-*) → 이름 */
 export const elementName = (icon: string): string | undefined => {
   const id = icon.replace(/^el-/, "");
-  return (ELEMENT_NAME as Record<string, string>)[id];
+  if (!(id in ELEMENT_NAME)) return undefined;
+  return currentLocale() === "en" ? term(`element.${id}`) : (ELEMENT_NAME as Record<string, string>)[id];
 };
 
 /** 상태 기호(kw-*) → 이름 (용어 사전, 없으면 코어 상태 정의). 둘 다 없는 기호는 풀이를 띄우지 않아요 */

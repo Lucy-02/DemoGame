@@ -1,5 +1,7 @@
+import { localized, term } from "../l10n";
+
 // 타이틀 겸 메인 화면 문구. 버튼은 명사구·~기 (문구 규칙 3절). 이름은 모두 임시예요.
-export const COPY = {
+export const COPY = localized("home", {
   /** 게임 이름은 아직 없어요 (브랜딩 결정 대기) */
   title: "[게임 이름]",
   depart: "탐험 떠나기",
@@ -20,4 +22,20 @@ export const COPY = {
   newCard: (n: number) => `새 카드 ${n}`,
   /** 두 사실을 한 줄에 (문구 규칙: 가운뎃점 앞뒤 띄움) */
   join: (parts: string[]) => parts.join(" · "),
-};
+}, {
+  en: {
+    title: term("gameTitle"),
+    depart: `Start ${term("expedition")}`,
+    continue: "Continue",
+    spirits: "Spirits",
+    codex: term("codex"),
+    glossary: term("glossary"),
+    settings: "Settings",
+    quit: "Quit",
+    floor: (n: number) => `Floor ${n}`,
+    grow: (n: number) => `Grow ${n}`,
+    branch: (n: number) => `Pick ${term("branch")} ${n}`,
+    newSpirit: (n: number) => `New Spirit ${n}`,
+    newCard: (n: number) => `New Card ${n}`,
+  },
+});

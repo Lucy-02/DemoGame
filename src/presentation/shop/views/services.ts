@@ -19,8 +19,9 @@ export const SERVICE_ICONS = [
 
 type Kind = "remove" | "heal";
 const LOOK: Record<Kind, { icon: string; color: string; label: string }> = {
-  remove: { icon: "fx-discard", color: P.danger, label: COPY.remove },
-  heal: { icon: "fx-heal", color: P.ok, label: COPY.heal },
+  // 이름은 읽는 순간의 언어로 (문구 표가 언어를 따라가요)
+  remove: { icon: "fx-discard", color: P.danger, get label() { return COPY.remove; } },
+  heal: { icon: "fx-heal", color: P.ok, get label() { return COPY.heal; } },
 };
 
 export interface Pointer {

@@ -1,5 +1,7 @@
+import { localized, term } from "../l10n";
+
 // 런 화면 공용 문구. 늘 보이는 글은 이름·숫자·버튼 동사만 (0050).
-export const COPY = {
+export const COPY = localized("run", {
   lv: (n: number) => `Lv ${n}`,
   /** 정해지지 않은 숫자 자리 */
   unknown: "?",
@@ -36,8 +38,27 @@ export const COPY = {
   },
   /** 안내 (TEXT_RULES 8절 해요체) */
   noBranch: "갈래를 고르면 대표 카드가 기술로 바뀌어요",
-};
+}, {
+  en: {
+    shared: "Shared",
+    release: term("release"),
+    dropped: "Lost",
+    leave: "Leave",
+    upgraded: "Upgraded",
+    upgrade: "Upgrade",
+    cancel: "Cancel",
+    wishlistSlot: "[Wishlist]",
+    fx: {
+      gold: (n: number) => `Gold ${n > 0 ? "+" : ""}${n}`,
+      cardReward: (n: number, rarity?: string) => `Pick 1 of ${n} ${rarity ? `${rarity} ` : ""}cards`,
+      removeCard: "Remove 1 card",
+      upgradeCard: (p: string) => `1 card: numbers +${p}`,
+      duplicateCard: "Duplicate 1 card",
+      none: "No change",
+    },
+    noBranch: `Pick a ${term("branch")} to turn the signature card into a technique.`,
+  },
+});
 
 /** 능력치 기호 (0050 임시: 정본 기호 가운데 뜻이 가까운 것) */
 export const STAT_ICON = { power: "fx-damage", guard: "fx-block", focus: "i-spark" } as const;
-
