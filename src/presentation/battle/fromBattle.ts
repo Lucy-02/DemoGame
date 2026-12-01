@@ -160,15 +160,15 @@ interface Lane {
 
 /**
  * 카드들을 끝나는 시각으로 적 칸 사이에 묶어요 (0038 정렬).
- * 같은 시각이면 아군이 적보다 먼저, 아군끼리는 스피드가 높은 정령 → 앞열에 가까운 정령 순서예요.
+ * 같은 시각이면 아군이 적보다 먼저, 아군끼리는 놓은 순서예요. 재생(core `replay`)과 같은 순서예요 (0173).
+ * 든 카드는 아직 놓지 않아서 같은 시각의 맨 뒤예요.
  */
 function bundle(b: Battle, lanes: Lane[]): Lane[][] {
   const ats = openSlots(b).map((x) => x.at);
   const out: Lane[][] = ats.map(() => []);
   out.push([]);
-  const rank = (id: string) => (id === b.frontId ? -1 : b.spirits.findIndex((s) => s.id === id));
-  const speed = (id: string) => b.stat(b.spirit(id), "speed");
-  const sorted = [...lanes].sort((x, y) => x.end - y.end || speed(y.owner) - speed(x.owner) || rank(x.owner) - rank(y.owner));
+  const placed = (p: Lane) => p.n ?? Infinity;
+  const sorted = [...lanes].sort((x, y) => x.end - y.end || placed(x) - placed(y));
   for (const p of sorted) {
     const k = ats.findIndex((at) => p.end <= at);
     out[k < 0 ? ats.length : k].push(p);
