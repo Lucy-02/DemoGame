@@ -32,3 +32,15 @@ export function equipText(id: string, locale: Locale = DEFAULT_LOCALE): CardText
 }
 
 export const equipTextIds = (locale: Locale) => Object.keys(equipTable(locale));
+
+/** 정하지 않은 이름의 자리 (Lucy 확인 전) */
+export const TODO_NAME = "TODO_NAME";
+
+/** 영어 용어 이름. 아직 TODO_NAME이면 `[id]`로 보여요 (자리 표시: `[게임 이름]`과 같은 꼴) */
+export function enTerm(id: string): string {
+  const name = LOCALES.en.terms[id];
+  if (name === undefined) throw new Error(`no en term: ${id}`);
+  return name === TODO_NAME ? `[${id}]` : name;
+}
+
+export const enTermIds = () => Object.keys(LOCALES.en.terms);

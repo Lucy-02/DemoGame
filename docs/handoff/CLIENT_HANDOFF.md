@@ -81,6 +81,13 @@
 - 정령 얼굴은 `public/assets/ui/faces/<face>-face.webp`(TTI 결과물, provenance 기록됨)예요. `src/presentation/faces.ts`의 `FACES`.
 - 모든 SVG는 `assets/provenance.jsonl`에 placeholder로 기록돼 있어요(37개). `pnpm check:assets --release`는 출시 전에 이걸 잡아요. 새 TTI 에셋은 반드시 기록해요(`assets/PROVENANCE.md`).
 
+### 언어 (영어 대응)
+- 화면 문구: 화면마다 `copy.ts`에서 `localized("이름", 한국어 표, { en: 영어 표 })`로 만들어요(`src/presentation/l10n.ts`). 부르는 쪽은 `COPY.endTurn` 그대로이고, 읽는 순간의 언어로 골라요. 영어 표에 없는 칸은 한국어로 보여요. 그래서 문구를 모듈 맨 위에서 상수로 붙잡지 말고 읽을 때 꺼내요(다른 표의 문구를 빌릴 때는 getter).
+- 새 문구를 더하면 영어 칸도 더해요. `l10n.test.ts`가 한글이 든 칸의 영어가 빠졌는지 봐요. 영어 문구는 초안이에요(Lucy 확인 전).
+- 효과문: 한국어는 `battle/effects.ts`의 describe, 영어는 `src/core/textEn.ts`(카드 · 지속 · 장비 · 대표 카드 바뀜)예요. 같은 수치 계산을 받아요. 효과를 더하면 두 곳 다 써요(타입이 영어 칸 빠짐을 잡아요).
+- 이름(게임 이름 · 용어 · 속성 · 단계 · 특성)은 Lucy가 정해요. 영어 용어는 `src/data/locales/en/terms.json`에 `TODO_NAME`으로 두고, 화면에는 `[burn]`처럼 보여요. 카드 · 장비 이름은 `locales/<lang>/cards.json` · `equipment.json`.
+- 개발 판에서 `?locale=en`으로 봐요. 아직 영어로 안 옮긴 것: 용어 사전(`glossary/terms.ts`), 적 행동 문구, 정령 · 성격 이름, `copy.ts` 밖에 남은 몇 줄, 언어 고르기 설정.
+
 ---
 
 ## 5. 코드 지도
