@@ -73,7 +73,7 @@ export interface EvolveCheck {
 const branchCount = (branch: string, ids: readonly string[]) =>
   ids.filter((id) => CARDS.find((c) => c.id === id)?.branch === branch).length;
 
-/** 갈래 조건 진척: 이 판에서 받은 그 갈래 카드 수 (0058 · 0157). 조건이 없는 줄은 null */
+/** 갈래 조건 진척: 이 판에서 받은 그 갈래 카드 수 (0058 · 0157). 조건이 없는 줄은 null. 레벨에 닿았을 때 열린 갈래가 없으면 모두 열려요(evolveChoices, 0176) */
 export function branchProgress(evo: EvolutionDef, received: readonly string[] = []): { have: number; need: number } | null {
   if (!evo.branch || !evo.opens) return null;
   return { have: Math.min(branchCount(evo.branch, received), evo.opens.cards), need: evo.opens.cards };
@@ -87,9 +87,14 @@ function check(s: Growing, evo: EvolutionDef, received: readonly string[]): Evol
   return { evo, level, deed, open, ok: level && deed && open };
 }
 
-/** 지금 단계에서 갈 수 있는 갈래마다의 검사. received = 이 판에서 이 정령이 받은 카드 id. 분기가 아니면 한 줄이에요. */
+/**
+ * 지금 단계에서 갈 수 있는 갈래마다의 검사. received = 이 판에서 이 정령이 받은 카드 id. 분기가 아니면 한 줄이에요.
+ * 레벨이 됐는데 갈래 카드로 열린 갈래가 하나도 없으면 모든 갈래가 열려요 (0176): 카드는 갈래를 정하고, 진화를 막지는 않아요.
+ */
 export function evolveChoices(s: Growing, received: readonly string[] = []): EvolveCheck[] {
-  return evolutionsFrom(s).map((e) => check(s, e, received));
+  const all = evolutionsFrom(s).map((e) => check(s, e, received));
+  if (all.length < 2 || all.some((c) => c.open) || !all.every((c) => c.level)) return all;
+  return all.map((c) => ({ ...c, open: true, ok: c.level && c.deed }));
 }
 
 /** 링 · 버튼이 모두 이 결과만 읽어요. 갈래를 안 주면 갈 수 있는 갈래가 하나라도 있는지 봐요(없으면 첫 줄). */

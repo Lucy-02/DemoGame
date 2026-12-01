@@ -48,7 +48,8 @@ export const ROSTERS: Record<string, Roster> = {
   }, { glass_salamander: ["heated_glass", "afterglow", "tempered_glass", "glass_shatter", "ricochet", "bellows"] }),
   /** 갈래 고르기: 둘 다 잠김 (Lv4는 됨) */
   branchLocked: shape({
-    glass_salamander: { exp: L[3] + 10 },
+    // Lv4에 닿으면 열린 갈래가 없어도 모두 열려서(0176) 둘 다 잠긴 것은 문 레벨 전뿐이에요
+    glass_salamander: { exp: L[2] + 10 },
   }),
 };
 
