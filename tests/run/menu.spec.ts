@@ -100,7 +100,7 @@ test("판 안 메뉴: 설정 · 메인으로 · 탐험 포기", async ({ page })
   // 전투에서 Esc → 메인으로 → 이어하기: 같은 전투가 다시 열려요
   await page.evaluate(() => {
     const w = window as unknown as { game: Phaser.Game; session: { run: { run: { reachable(): { id: string }[] } } } };
-    (w.game.registry.get("legacyFlow") as { enter(id: string): void }).enter(w.session.run.run.reachable()[0].id);
+    (w.game.registry.get("gameFlow") as { enter(id: string): void }).enter(w.session.run.run.reachable()[0].id);
   });
   await on(page, "battle");
   await page.keyboard.press("Escape");

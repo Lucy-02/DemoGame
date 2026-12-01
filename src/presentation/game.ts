@@ -8,7 +8,6 @@ import type { SettingsSession } from "../session/settings";
 import { defaultSettings } from "../session/settings";
 import { installAudio } from "./audio";
 import { GameFlow } from "./flow";
-import { LEGACY_SCENES, waitForLegacyFonts } from "./placeholder";
 import { BATTLE_SCENE, BattleScene } from "./battle/BattleScene";
 import { FIXTURES } from "./battle/fixtures";
 import { FRAME } from "./battle/layout";
@@ -73,7 +72,7 @@ export interface GameOptions {
 
 export async function startGame(parent: string, opts: GameOptions = {}): Promise<Phaser.Game> {
   const live = !opts.screen && opts.session;
-  await Promise.all([loadFonts(), live ? waitForLegacyFonts() : undefined]);
+  await loadFonts();
   // 큰 모니터에서는 같은 화면을 배수만큼 촘촘히 그려요. 화면 좌표는 그대로 1280×800이에요 (style/resolution.ts)
   const res = pickResolution(FRAME, { w: window.screen.width, h: window.screen.height }, window.devicePixelRatio || 1, opts.res);
   installResolution(res, Phaser.Cameras.Scene2D.CameraManager);
@@ -110,7 +109,6 @@ export async function startGame(parent: string, opts: GameOptions = {}): Promise
           for (const [key, scene] of [[HOME_SCENE, HomeScene], [BATTLE_SCENE, BattleScene], [SPIRITS_SCENE, SpiritsScene], [EVOLUTION_SCENE, EvolutionScene], [RESULT_SCENE, ResultScene], [SHOP_SCENE, ShopScene], [DECK_SCENE, DeckScene], [MAP_SCENE, MapScene], [REST_SCENE, RestScene], [EVENT_SCENE, EventScene], [RUN_END_SCENE, RunEndScene], [DEMO_END_SCENE, DemoEndScene], [JOIN_SCENE, JoinScene], [DEPART_SCENE, DepartScene], [MENU_SCENE, MenuScene], [SETTINGS_SCENE, SettingsScene], [GLOSSARY_SCENE, GlossaryScene]] as const) {
             game.scene.add(key, scene, false);
           }
-          for (const [key, scene] of LEGACY_SCENES) game.scene.add(key, scene, false);
           // 화면 전환 막: 맨 나중에 더해 늘 맨 위에 있어요 (0086)
           game.scene.add(VEIL_SCENE, VeilScene, true);
           new GameFlow(game, opts.session!, { trial: opts.trial, quit: opts.quit, version: opts.version, settings: opts.settings, demo: opts.demo }).start();

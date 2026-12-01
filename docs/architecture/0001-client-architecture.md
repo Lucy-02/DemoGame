@@ -12,7 +12,7 @@
 electron/main     창, app:// 프로토콜, 저장 IPC (나중에 Steamworks)
 electron/preload  window.platformBridge 하나만 노출 (샌드박스, CJS)
 src/app           부트, 서비스 연결
-src/presentation  Phaser 화면: scenes / views / viewmodels / fx / style / placeholder(임시 UI)
+src/presentation  Phaser 화면: scenes / views / viewmodels / fx / style
 src/menu          DOM 앱 메뉴 (C안)
 src/session       명령 받기 → core 호출 → 이벤트, 세이브 스냅샷
 src/core          규칙. 순수 TS
