@@ -31,7 +31,7 @@ import { COPY, KIND_ICON } from "./copy";
 import { SFX_DATA, type SfxId } from "../audio";
 import { DEFAULT_MAP, mapRun } from "./fixtures";
 import { mapVM, sheetVM } from "./fromRun";
-import { FRAME, GOLD_AT, PATH, SHEET, SLIM } from "./layout";
+import { FRAME, GOLD_AT, PATH, SHEET, SLIM, nodeAt } from "./layout";
 import type { MapNodeVM, MapVM, SheetVM } from "./viewmodel";
 
 const P = tokens.provisional.palette;
@@ -127,7 +127,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   private at(n: MapNodeVM): Pt {
-    return { x: PATH.cx + (n.col - (this.vm.cols - 1) / 2) * PATH.colStep, y: Math.round(PATH.bottom - (n.floor * (PATH.bottom - PATH.top)) / Math.max(1, this.vm.top)) };
+    return nodeAt(n, this.vm.cols, this.vm.top);
   }
 
   private drawPath() {

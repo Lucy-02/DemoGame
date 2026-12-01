@@ -20,6 +20,10 @@ export const PATH = {
   tipGap: 8,
 };
 
+/** 칸 가운데 자리: 가로는 PATH.cx를 가운데로 colStep씩, 세로는 출발(0층) bottom ~ 보스(top층) top을 층 수로 나눠요 */
+export function nodeAt(n: { col: number; floor: number }, cols: number, top: number): { x: number; y: number } {
+  return { x: PATH.cx + (n.col - (cols - 1) / 2) * PATH.colStep, y: Math.round(PATH.bottom - (n.floor * (PATH.bottom - PATH.top)) / Math.max(1, top)) };
+}
 
 /** 슬림 파티 줄: 정령 줄(0046)의 접힌 상태. 고른 줄만 같은 자리에서 정령 줄 높이로 펼쳐요 */
 export const SLIM = {
