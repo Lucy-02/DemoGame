@@ -92,7 +92,7 @@ export interface RunSave {
   visited: string[];
   strongElement: Element;
   recentEncounters: string[];
-  /** 이 판에서 이미 나온 이벤트 (0176). 예전 저장에는 없어요 */
+  /** 이 판에서 이미 나온 이벤트 (0177). 예전 저장에는 없어요 */
   seenEvents?: string[];
   normalBattles: number;
   act?: number;
@@ -125,7 +125,7 @@ export class Run {
   strongElement: Element;
   /** 최근에 만난 편성 (같은 편성은 바로 다시 안 나와요) */
   recentEncounters: string[] = [];
-  /** 이 판에서 나온 이벤트. 나올 수 있는 이벤트를 다 보면 다시 채워요 (0176) */
+  /** 이 판에서 나온 이벤트. 나올 수 있는 이벤트를 다 보면 다시 채워요 (0177) */
   seenEvents: string[] = [];
   /** 지금까지 치른 일반 전투 수 (처음 몇 번은 약한 풀) */
   normalBattles = 0;
@@ -501,7 +501,7 @@ export class Run {
     return { hp: (party?.hp ?? 1) * (act?.hp ?? 1), dmg: (party?.dmg ?? 1) * path * (act?.dmg ?? 1) };
   }
 
-  /** 이 이벤트가 지금 나올 수 있는지: 막과 조건이 모두 맞아요 (0176) */
+  /** 이 이벤트가 지금 나올 수 있는지: 막과 조건이 모두 맞아요 (0177) */
   eventAllowed(ev: EventDef): boolean {
     if (ev.acts && !ev.acts.includes(this.act)) return false;
     return (ev.requires ?? []).every((c) => this.meets(c));
@@ -513,7 +513,7 @@ export class Run {
     }
   }
 
-  /** 이벤트 고르기 (0176): 막 · 조건이 맞는 것 중 이 판에서 아직 안 나온 것. 다 나왔으면 다시 채우고, 바로 앞 이벤트는 빼요 */
+  /** 이벤트 고르기 (0177): 막 · 조건이 맞는 것 중 이 판에서 아직 안 나온 것. 다 나왔으면 다시 채우고, 바로 앞 이벤트는 빼요 */
   pickEvent(): EventDef {
     const allowed = EVENTS.filter((e) => this.eventAllowed(e));
     if (!allowed.length) throw new Error(`${this.act}막에 나올 수 있는 이벤트가 없어요`);

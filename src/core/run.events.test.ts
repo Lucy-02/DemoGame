@@ -1,4 +1,4 @@
-// 이벤트 풀 규칙 (0176): 한 판에 다시 안 나옴 · 나오는 막 · 나오는 조건
+// 이벤트 풀 규칙 (0177): 한 판에 다시 안 나옴 · 나오는 막 · 나오는 조건
 import { afterEach, describe, expect, it } from "vitest";
 import { EVENTS } from "./data";
 import { Run, type RunSave } from "./run";
@@ -9,7 +9,7 @@ const useEvents = (list: EventDef[]) => void EVENTS.splice(0, EVENTS.length, ...
 const ev = (id: string, extra: Partial<EventDef> = {}): EventDef => ({ id, title: id, text: "", options: [{ label: "", desc: "", outcome: [] }], ...extra });
 const run = (seed = 1) => new Run({ seed, frontId: "fire_fox", adult: false, unlockAll: false });
 
-describe("이벤트 풀 (0176)", () => {
+describe("이벤트 풀 (0177)", () => {
   afterEach(() => useEvents(REAL_EVENTS));
 
   it("지금 이벤트는 새 필드 없이 모든 막에서 나오고, 한 판에서 다 볼 때까지 겹치지 않아요", () => {

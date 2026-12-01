@@ -35,7 +35,7 @@ describe("데이터 무결성", () => {
     expect([...GROWTH.levels].sort((a, b) => a - b)).toEqual(GROWTH.levels);
   });
 
-  it("이벤트 풀 필드가 형식에 맞고, 막마다 조건 없이 나오는 이벤트가 있어요 (0176)", () => {
+  it("이벤트 풀 필드가 형식에 맞고, 막마다 조건 없이 나오는 이벤트가 있어요 (0177)", () => {
     expect(ids(EVENTS).size).toBe(EVENTS.length);
     expect(EVENTS.flatMap((e) => eventProblems(e, C.acts.length))).toEqual([]);
     for (let act = 1; act <= C.acts.length; act++) {

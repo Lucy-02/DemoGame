@@ -85,7 +85,7 @@ describe("저장 읽기", () => {
     expect(game.run?.phase.kind).toBe("battle");
     expect(game.run?.run.spirits[0]).toMatchObject({ stage: "baby", exp: 10, equipment: [{ id: "bone_sword", resonance: 1 }] });
     expect(game.run?.run.rerolls).toBe(1);
-    // 예전 저장에는 본 이벤트 목록이 없어요: 빈 목록으로 이어요 (0176)
+    // 예전 저장에는 본 이벤트 목록이 없어요: 빈 목록으로 이어요 (0177)
     const v2 = JSON.parse(fixture("run-v2")) as { run: Record<string, unknown> };
     expect(game.run?.save()).toEqual({ ...v2, run: { ...v2.run, seenEvents: [] } });
   });

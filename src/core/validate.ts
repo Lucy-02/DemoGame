@@ -128,7 +128,7 @@ export function equipProblems(equip: unknown, spiritIds: ReadonlySet<string>, ca
   return out;
 }
 
-/** 이벤트 데이터 한 줄의 풀 필드 검사 (0176). actCount는 데이터에 있는 막 수예요 */
+/** 이벤트 데이터 한 줄의 풀 필드 검사 (0177). actCount는 데이터에 있는 막 수예요 */
 export function eventProblems(event: unknown, actCount: number): string[] {
   if (typeof event !== "object" || event === null) return ["이벤트가 객체가 아니에요"];
   const e = event as Row;
