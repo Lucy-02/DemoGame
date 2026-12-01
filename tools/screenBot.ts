@@ -30,6 +30,8 @@ export interface Tick {
   endedAct?: number;
   /** 지금 전투에 보이는 2막 규칙 (방전 칸 · 땅속 숨기) */
   marks?: string[];
+  /** 찍기 훅이 붙잡은 누르기의 이름 (다음 tick에 눌러요) */
+  held?: string;
 }
 
 let wins = 0;
@@ -67,6 +69,16 @@ export function setDouble(on: boolean) {
 let waitAtHome = Infinity;
 export function setWaitAtHome(runs: number) {
   waitAtHome = runs;
+}
+
+/**
+ * 찍기 훅 (화면 점검, tests/run/screenAudit.spec.ts): 누르기 직전에 불러요. 이름을 돌려주면 그 누르기를 한 번 붙잡아 두고,
+ * 다음 tick에 같은 장면이 떠 있으면 그대로 눌러요. 그 사이에 테스트가 화면을 찍어요.
+ */
+let hold: ((p: { scene: string; did: string }) => string | undefined) | undefined;
+let held: { scene: Loose; press: Press } | undefined;
+export function setHold(fn: typeof hold) {
+  hold = fn;
 }
 
 /** 이번 턴 카드를 이미 놓은 전투 */
@@ -111,8 +123,19 @@ export function tick(): Tick {
   const out: Tick = { scene: s?.sys.settings.key, runs: w.session.garden.state.runs ?? 0, wins };
   out.wait = waiting(w.game, s);
   if (!s || frame - pressedAt < 2) return out;
-  const p = act(s, w.session);
-  if (!p) return out;
+  let p: Press | undefined;
+  if (held && held.scene === s) p = held.press;
+  else {
+    p = act(s, w.session);
+    if (!p) return out;
+    const name = hold?.({ scene: s.sys.settings.key, did: p.did });
+    if (name) {
+      held = { scene: s, press: p };
+      out.held = name;
+      return out;
+    }
+  }
+  held = undefined;
   out.wait = undefined;
   p.press();
   pressedAt = frame;
