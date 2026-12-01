@@ -7,21 +7,21 @@ import { tokens } from "../../design/tokens";
 import type { EventSession } from "../../session/event";
 import { preloadHandCard } from "../card/HandCard";
 import { drawBackdrop } from "../run/backdrop";
-import { CHOICE_ICONS, choiceUnderPointer, type ChoiceVM, type FaceFx } from "../run/choices";
+import { CHOICE_ICONS, choiceUnderPointer } from "../run/choices";
 import { COPY as RUN_COPY } from "../run/copy";
 import { DECK_PICK_ICONS, drawDeckPick } from "../run/deckPick";
-import { cardVM, deckCardVM, lane } from "../run/fromCore";
+import { cardVM, deckCardVM } from "../run/fromCore";
 import { RUN_TOP_ICONS, drawRunTop } from "../run/topbar";
-import { outcomesFx } from "../run/outcomes";
 import { drawStoryPanel } from "../run/panel";
 import { drawSlimParty } from "../run/slimLane";
-import type { DeckCardVM, LaneVM } from "../run/viewmodel";
+import type { LaneVM } from "../run/viewmodel";
 import { upgradedId } from "../../core/data";
 import { preloadSpiritArt } from "../spiritArt";
 import { preloadStage } from "../stage";
 import { loadIcon } from "../style/icons";
 import { crossPaint } from "../style/motion";
 import { PICK_CONFIRM } from "./copy";
+import { eventChoices, eventLanes, eventPickRows } from "./fromSession";
 import { eventSession } from "./fixtures";
 
 export const EVENT_SCENE = "event";
@@ -106,7 +106,7 @@ export class EventScene extends Phaser.Scene {
   }
 
   private lanes(): LaneVM[] {
-    return this.session.run.spirits.map((rs) => lane(rs, { exp: { before: 0, after: 0 }, deck: this.session.run.deck.filter((c) => c.owner === rs.id).length }));
+    return eventLanes(this.session);
   }
 
   /** 단계가 바뀌었으면 다음으로 넘겨요 */
@@ -131,19 +131,7 @@ export class EventScene extends Phaser.Scene {
       const hp = pv?.hp[l.id], max = pv?.maxHp[l.id];
       return { hpTo: hp?.to, maxTo: max?.to, hot: !!hp || !!max };
     });
-    const items = s.event.options.map((o, i): ChoiceVM => {
-      const v = s.preview(i);
-      // 최대 HP가 바뀌는 정령은 최대 HP 칩 하나로 (HP도 같이 오르면 줄 미리보기가 보여줘요)
-      const faces = lanes.flatMap((l): FaceFx[] => {
-        const max = v.maxHp[l.id], hp = v.hp[l.id];
-        if (max) return [{ face: l.face, from: max.from, to: max.to, max: true }];
-        return hp ? [{ face: l.face, from: hp.from, to: hp.to }] : [];
-      });
-      const fx = outcomesFx(o.outcome);
-      // 칩으로 못 보이는 효과(정예 특성 다시 뽑기 · 보스 차징 알기 · 틈 늘리기)는 효과문을 그대로 보여요. `변화 없음`은 결과가 빈 선택지에만 (P3-04)
-      const note = o.outcome.length && !fx.length && !faces.length ? o.desc : undefined;
-      return { label: o.label, faces, fx, note, enabled: s.canChoose(i) };
-    });
+    const items = eventChoices(s, lanes);
     drawStoryPanel(this, {
       title: s.event.title, story: s.event.text, items, hot: this.hover, none: RUN_COPY.fx.none,
       on: {
@@ -158,11 +146,7 @@ export class EventScene extends Phaser.Scene {
     const run = this.session.run;
     const ok = new Set(this.session.candidates(mode));
     drawRunTop(this, run.gold, {}, this.data_?.onDeck);
-    const rows: Record<string, DeckCardVM[]> = Object.fromEntries(run.spirits.map((rs) => [rs.id, run.deck.filter((c) => c.owner === rs.id).map((c): DeckCardVM => ({
-      uid: c.uid, card: deckCardVM(c),
-      // 강화는 강화한 모습, 복제는 같은 카드 한 장이 옆에 끼어요
-      after: mode === "upgradeCard" ? (ok.has(c.uid) ? cardVM(upgradedId(c.cardId), c.owner) : undefined) : mode === "duplicateCard" ? deckCardVM(c) : undefined,
-    }))]));
+    const rows = eventPickRows(this.session, mode);
     drawDeckPick(this, {
       lanes: this.lanes(), rows, mode: mode === "removeCard" ? "remove" : "upgrade", hover: this.deckHover, pick: this.pick,
       off: (uid) => !ok.has(uid),

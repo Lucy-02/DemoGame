@@ -11,19 +11,21 @@
 ## 볼 것
 | 볼 것 | 어디서 |
 | --- | --- |
-| 첫 카드를 놓기까지 걸린 시간 | 녹화 |
+| 첫 카드를 놓기까지 걸린 시간 | 판 기록 `firstCardMs` |
 | 차징 · 브레이크 · 턴 종료를 짚은 테만 보고 따라 했는가 (0088 · 0095) | 녹화 |
-| 순서표를 읽고 카드 순서를 바꾼 적이 있는가 | 녹화 |
-| 호버 풀이를 찾았는가 | 녹화 |
+| 순서표를 읽고 카드 순서를 바꾼 적이 있는가 | 판 기록 `reorders` (이유는 녹화) |
+| 호버 풀이를 찾았는가 | 판 기록 `hovers` |
 | 어느 막 · 어느 층에서 어떻게 끝났는가 | 판 기록 |
 | 판이 끝난 뒤 스스로 다시 떠났는가 | 판 기록의 줄 수 |
 
 ## 판 기록
 끝난 판마다 한 줄이 저장 폴더의 `saves/runlog.json`에 남아요(최근 200판). 이 기계에만 남고 어디로도 보내지 않아요.
 - 줄 하나: 끝난 시각 `at`, 시드 `seed`, 출전 정령 `party`, 끝난 막 `act` · 층 `floor`, 전투 수 `fights`, 끝난 모양 `end`(`victory` · `defeat` · `abandon`), 그 판의 마지막 막 `lastAct`.
+- `v: 2` 줄은 더: 판 시간 `ms`, 첫 전투가 열린 때부터 첫 카드까지 `firstCardMs`, 끝난 전투마다 `battles`(적 id `enemies` · 턴 `turns` · 이김 `won` · 놓은 카드를 되돌린 횟수 `reorders`), 호버 풀이를 연 횟수 `hovers`. 껐다 켜서 이은 판은 `resumed`(시간은 다시 켠 때부터). `v`가 없는 옛 줄도 그대로 읽어요.
 - 저장 폴더: 윈도 `%APPDATA%\demogame`, 맥 `~/Library/Application Support/demogame`, 리눅스 `~/.config/demogame`.
 - 같은 판을 다시 보려면 개발 서버에서 `?demo&seed=<시드>`.
 - 테스트가 끝나면 이 파일과 `logs/error.log`를 같이 받아 와요.
+- 모아 읽기: 사람마다 폴더 하나에 `runlog.json`을 넣고 `pnpm playtest:report <폴더>`. 막 · 층별 끝, 다시 떠난 비율, 평균 시간, 적 편성별 턴을 마크다운 표로 내요. 견본: `tools/playtest-samples/`.
 
 ## 고리
 1. 5~6명을 봐요.

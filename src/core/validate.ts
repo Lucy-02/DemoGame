@@ -1,7 +1,7 @@
 // 데이터 파일 검사. 문제마다 "id: 내용" 한 줄을 돌려줘요.
 import { EFFECTS } from "./battle/effects";
 import { EQUIP_PASSIVES } from "./battle/passives";
-import { CARD_TARGETS, ELEMENTS, EQUIP_RARITIES, EQUIP_STATS, OBTAINS, RARITIES, STAT_CONDITION_KINDS, STAT_MOD_OPS } from "./types";
+import { CARD_TARGETS, ELEMENTS, EQUIP_RARITIES, EQUIP_STATS, EVENT_CONDITIONS, OBTAINS, RARITIES, STAT_CONDITION_KINDS, STAT_MOD_OPS } from "./types";
 
 type Row = Record<string, unknown>;
 
@@ -124,6 +124,24 @@ export function equipProblems(equip: unknown, spiritIds: ReadonlySet<string>, ca
   if (e.opensBranch !== undefined) {
     const ob = e.opensBranch as Row;
     need(typeof ob === "object" && ob !== null && spiritIds.has(ob.spirit as string) && typeof ob.branch === "string", "opensBranch는 {spirit, branch}예요");
+  }
+  return out;
+}
+
+/** 이벤트 데이터 한 줄의 풀 필드 검사 (0177). actCount는 데이터에 있는 막 수예요 */
+export function eventProblems(event: unknown, actCount: number): string[] {
+  if (typeof event !== "object" || event === null) return ["이벤트가 객체가 아니에요"];
+  const e = event as Row;
+  const id = typeof e.id === "string" && e.id ? e.id : "(id 없음)";
+  const out: string[] = [];
+  const need = (ok: boolean, what: string) => { if (!ok) out.push(`${id}: ${what}`); };
+  if (e.acts !== undefined) {
+    const ok = Array.isArray(e.acts) && e.acts.length > 0 && e.acts.every((a) => isInt(a, 1) && (a as number) <= actCount);
+    need(ok, `acts는 1~${actCount} 막 번호 목록이에요`);
+  }
+  if (e.requires !== undefined) {
+    const ok = Array.isArray(e.requires) && e.requires.every((c) => typeof c === "object" && c !== null && oneOf(EVENT_CONDITIONS, (c as Row).type));
+    need(ok, `requires에 모르는 조건이 있어요`);
   }
   return out;
 }

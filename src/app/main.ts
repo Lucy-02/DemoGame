@@ -57,6 +57,8 @@ async function start() {
   const session = fixture ? undefined : screen === "legacy" ? trialSession(params) : await GameSession.load(platform, DEV ? devSeeds(params) : undefined, { ...(demo ? demoScope() : {}), ...(DEV && params.has("grown") ? { grown: true } : {}) }, (text) => {
     void platform.logError(`v${versionOf(demo)} save ${text}`).catch(() => {});
   });
+  // 켤 때 저장을 복구한 내용. 화면에는 아직 안 보여요. 패키지된 앱의 e2e(tests/e2e/saves.spec.ts)가 읽어요
+  if (session) Object.assign(window, { __saveRecovery: structuredClone(session.recovery) });
   // 설정은 어느 화면이든 읽어요(소리 볼륨). 전체화면은 저장에 이어진 게임에서만 창에 입혀요: 설정이 정본이고, 창이 바뀌면(F11 · Esc) 설정이 따라가요 (0084 3 · 4번)
   const settings = await SettingsSession.load(platform);
   if (!fixture && screen !== "legacy") followFullscreen(platform, settings);

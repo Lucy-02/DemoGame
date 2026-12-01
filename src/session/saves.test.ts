@@ -85,7 +85,9 @@ describe("저장 읽기", () => {
     expect(game.run?.phase.kind).toBe("battle");
     expect(game.run?.run.spirits[0]).toMatchObject({ stage: "baby", exp: 10, equipment: [{ id: "bone_sword", resonance: 1 }] });
     expect(game.run?.run.rerolls).toBe(1);
-    expect(game.run?.save()).toEqual(JSON.parse(fixture("run-v2")));
+    // 예전 저장에는 본 이벤트 목록이 없어요: 빈 목록으로 이어요 (0177)
+    const v2 = JSON.parse(fixture("run-v2")) as { run: Record<string, unknown> };
+    expect(game.run?.save()).toEqual({ ...v2, run: { ...v2.run, seenEvents: [] } });
   });
 
   it("판 저장이 잘렸으면 판만 버리고 정원은 그대로 켜요", async () => {
@@ -131,6 +133,69 @@ describe("저장 읽기", () => {
     expect(game.garden.state.spirits).toHaveLength(1);
     expect(game.run).toBeUndefined();
     expect(store.aside.get(SAVE_KEYS.garden)).toBe("{");
+    expect(JSON.parse(store.data.get(SAVE_KEYS.garden)!).spirits).toHaveLength(1);
+  });
+
+  it("빈 정원 파일도 깨진 저장이에요: 직전 저장으로 되돌리고, 빈 파일이 직전 저장 자리에 들어가지 않아요", async () => {
+    const store = new FileLikeStore();
+    store.data.set(SAVE_KEYS.garden, "");
+    store.backup.set(SAVE_KEYS.garden, fixture("garden-v1"));
+    const { game } = await load(store);
+    expect(game.recovery).toEqual({ garden: "backup" });
+    expect(store.aside.get(SAVE_KEYS.garden)).toBe("");
+    expect(store.backup.get(SAVE_KEYS.garden)).toBe(fixture("garden-v1"));
+    expect(game.garden.state).toEqual(UPGRADED_GARDEN);
+  });
+
+  it("미래 버전 정원은 읽지 않고 옆에 치워 둬요 (지워지지 않아요)", async () => {
+    const future = JSON.stringify({ ...JSON.parse(fixture("garden-v2")), version: 99 });
+    const store = new FileLikeStore();
+    store.data.set(SAVE_KEYS.garden, future);
+    const { game, reports } = await load(store);
+    expect(game.recovery).toEqual({ garden: "reset" });
+    expect(reports[0]).toMatch(/형식이 달라요: 99/);
+    expect(store.aside.get(SAVE_KEYS.garden)).toBe(future);
+  });
+
+  it("정원을 치운 뒤 다시 쓰기 전에 꺼졌으면(정원 없음 · 직전 저장 있음) 직전 저장으로 되돌려요", async () => {
+    const store = new FileLikeStore();
+    store.backup.set(SAVE_KEYS.garden, fixture("garden-v2"));
+    store.data.set(SAVE_KEYS.run, fixture("run-v2"));
+    const { game, reports } = await load(store);
+    expect(game.recovery).toEqual({ garden: "backup" });
+    expect(reports).toHaveLength(1);
+    expect(game.garden.state).toEqual(JSON.parse(fixture("garden-v2")));
+    expect(JSON.parse(store.data.get(SAVE_KEYS.garden)!)).toEqual(JSON.parse(fixture("garden-v2")));
+    expect(game.run?.phase.kind).toBe("battle");
+  });
+
+  it("처음 켜면(정원도 직전 저장도 없음) 복구 없이 새 정원이에요", async () => {
+    const { game, reports } = await load(new FileLikeStore());
+    expect(game.recovery).toEqual({});
+    expect(reports).toEqual([]);
+  });
+
+  it.each([
+    ["빈 파일", ""],
+    ["미래 버전", JSON.stringify({ ...JSON.parse(fixture("run-v2")), version: 99 })],
+  ])("판 저장이 %s이면 판만 버려요", async (_name, broken) => {
+    const store = new FileLikeStore();
+    store.data.set(SAVE_KEYS.garden, fixture("garden-v2"));
+    store.data.set(SAVE_KEYS.run, broken);
+    const { game } = await load(store);
+    expect(game.recovery).toEqual({ run: "dropped" });
+    expect(store.aside.get(SAVE_KEYS.run)).toBe(broken);
+    expect(game.run).toBeUndefined();
+  });
+
+  it("못 읽은 저장을 치우지 못해도(파일이 잡혀 있음) 게임은 켜고 기록에 남겨요", async () => {
+    const store = new FileLikeStore();
+    store.data.set(SAVE_KEYS.garden, "{");
+    store.data.set(SAVE_KEYS.run, "{");
+    store.setAside = async () => { throw new Error("EBUSY"); };
+    const { game, reports } = await load(store);
+    expect(game.recovery).toEqual({ garden: "reset", run: "dropped" });
+    expect(reports.filter((r) => r.includes("치우지 못했어요"))).toHaveLength(2);
     expect(JSON.parse(store.data.get(SAVE_KEYS.garden)!).spirits).toHaveLength(1);
   });
 

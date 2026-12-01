@@ -1,8 +1,7 @@
 // 게임 흐름: 메인 화면에서 판을 떠나 끝내고 돌아오는 길을 화면 사이에 이어요.
-// 판의 자리(RunSession.phase)를 보고 그 자리를 맡은 화면을 열어요. 새 화면이 없는 칸은 임시 장면(placeholder)이 맡아요.
+// 판의 자리(RunSession.phase)를 보고 그 자리를 맡은 화면을 열어요.
 // 화면은 명령만 보내고(세션), 화면 사이 이동은 여기서만 해요 (아키텍처 0001).
 import * as Phaser from "phaser";
-import type { Run } from "../core/run";
 import { hasGuide } from "../core/garden";
 import { isBranching } from "../core/growth";
 import type { GameSession } from "../session/game";
@@ -33,7 +32,6 @@ import { departVM } from "./depart/fromGarden";
 import { DEPART_SCENE, type DepartSceneData } from "./depart/DepartScene";
 import { joinVM } from "./join/fromGarden";
 import { JOIN_SCENE, type JoinSceneData } from "./join/JoinScene";
-import { LEGACY, LEGACY_FLOW, type LegacyFlow } from "./placeholder";
 import { REST_SCENE, type RestSceneData } from "./rest/RestScene";
 import { RESULT_SCENE, type ResultSceneData } from "./result/ResultScene";
 import { RUN_END_SCENE, type RunEndSceneData } from "./runEnd/RunEndScene";
@@ -41,6 +39,9 @@ import { SHOP_SCENE, type ShopSceneData } from "./shop/ShopScene";
 import { gardenSource, runSource } from "./spirits/roster";
 import { SPIRITS_SCENE, type SpiritsSceneData } from "./spirits/SpiritsScene";
 import { VEIL_SCENE, VeilScene } from "./veil";
+
+/** registry에서 게임 흐름을 꺼내는 키 (자동 점검이 지도 클릭 없이 칸에 들어갈 때 써요) */
+export const GAME_FLOW = "gameFlow";
 
 const SCENE_PENDING = Phaser.Scenes.PENDING;
 const SCENE_SHUTDOWN = Phaser.Scenes.SHUTDOWN;
@@ -58,21 +59,16 @@ export interface FlowOptions {
   demo?: boolean;
 }
 
-export class GameFlow implements LegacyFlow {
+export class GameFlow {
   /** 지금 화면이 그리는 판. 판이 닫혀도 결과를 그리는 동안은 남아요 */
   private current?: RunSession;
   /** 저장 복구 · 저장 실패 알림 창 (0178) */
   private notices = new NoticeQueue((vm) => this.openNotice(vm));
 
   constructor(private game: Phaser.Game, private session: GameSession, private opts: FlowOptions = {}) {
-    game.registry.set(LEGACY_FLOW, this);
+    game.registry.set(GAME_FLOW, this);
     game.registry.set(RUN_MENU_KEY, (scene: Phaser.Scene) => this.menu(scene));
     if (opts.settings) game.registry.set(SETTINGS_KEY, opts.settings);
-  }
-
-  get run(): Run {
-    if (!this.current) throw new Error("진행 중인 판이 없어요");
-    return this.current.run;
   }
 
   /** 게임을 켰을 때 */

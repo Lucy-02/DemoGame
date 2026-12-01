@@ -38,5 +38,5 @@ for (const f of ROOTS.flatMap(files)) {
     }
   });
 }
-console.log(`리터럴 검사: 엄격 경로 위반 ${failed}건, 보고만 한 위반 ${reported}건 (임시 UI 포함)`);
+console.log(`리터럴 검사: 엄격 경로 위반 ${failed}건, 보고만 한 위반 ${reported}건`);
 process.exit(failed ? 1 : 0);
