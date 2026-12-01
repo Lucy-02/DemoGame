@@ -38,7 +38,7 @@ Phaser 4 + Vite + TypeScript + Spine. PC(스팀) 1인 개발. 브랜딩·UI/UX·
 - 문서가 어디 있는지는 `docs/README.md`(길잡이)에서 찾아요. 스레드 인수인계 문서는 레포 `docs/handoff/`에 둬요.
 - 구조와 의존 방향: `docs/architecture/0001-client-architecture.md`. `pnpm lint:deps`가 강제해요.
 - `src/core`, `src/data`: 게임 로직과 데이터. UI 작업에서 건드리지 않아요. 규칙을 바꾸면 골든 테스트 스냅샷이 바뀌니 PR에 이유를 적어요.
-- 예전 임시 UI(`src/presentation/placeholder`)는 모두 지웠어요(PR 228). 게임 흐름(`src/presentation/flow.ts`)의 모든 칸을 새 화면이 맡고, `?screen=legacy`는 정원 없는 시험 판이에요. 새 화면이 같은 일을 하던 옛 코드를 대신하면 그 PR에서 함께 지워요 (Lucy 2026-10-31). 작업하면서 안 쓰게 된 코드·토큰도 같은 PR에서 정리해요.
+- 예전 임시 UI(placeholder 폴더)는 모두 지웠어요(PR 228). 게임 흐름(`src/presentation/flow.ts`)의 모든 칸을 새 화면이 맡고, `?screen=legacy`는 정원 없는 시험 판이에요. 새 화면이 같은 일을 하던 옛 코드를 대신하면 그 PR에서 함께 지워요 (Lucy 2026-10-31). 작업하면서 안 쓰게 된 코드·토큰도 같은 PR에서 정리해요.
 - 클라이언트(전투 화면) 작업은 `docs/handoff/CLIENT_HANDOFF.md`를 먼저 읽어요. 정본 옮기는 관행과 렌더링 디테일이 있어요.
 - 시안을 구현할 때 시안 HTML을 그대로 옮기지 않아요. 재사용·리팩터링할 수 있는 기존 컴포넌트를 먼저 찾아 쓰고, 실제 코드 구조에 맞게 가져와요 (Lucy 2026-11-09).
 - `src/platform`, `electron/`: 저장·창 같은 바깥 세계. 렌더러는 Electron을 직접 import하지 않아요.
