@@ -106,10 +106,10 @@ function sheetPieces(scene: Phaser.Scene, sheet: EquipSheetVM, inner: number, dr
   return out;
 }
 
-/** 말풍선을 놓을 자리. lane: 정령 줄 왼쪽에 붙고 꼬리가 pointY를 가리켜요(avoid = 가리면 안 되는 세로 구간, 겹치면 그 위나 아래로 비켜요). below: 오른쪽 끝을 맞춰 이 y 아래에 (화면 밖으로 나가면 올려요) */
+/** 말풍선을 놓을 자리. lane: 정령 줄 왼쪽에 붙고 꼬리가 pointY를 가리켜요(avoid = 가리면 안 되는 세로 구간, 겹치면 그 위나 아래로 비켜요). above: 오른쪽 끝을 맞춰 이 y 위에 (화면 밖으로 나가면 내려요) */
 export type EquipTipAt =
   | { kind: "lane"; right: number; pointY: number; avoid?: { top: number; bottom: number } }
-  | { kind: "below"; right: number; top: number }
+  | { kind: "above"; right: number; bottom: number }
   /** 왼쪽 끝을 맞춰 이 y 아래에 (화면 밖으로 나가면 안으로 들여요) */
   | { kind: "under"; left: number; top: number };
 
@@ -143,7 +143,7 @@ export function drawEquipTip(scene: Phaser.Scene, tip: EquipTipVM, at: EquipTipA
   }
   const h = pt + pieces.reduce((a, p) => a + p.mt + p.h, 0) + pb;
   const left = at.kind === "under" ? Math.max(TIP.edge, Math.min(FRAME.w - TIP.edge - w, at.left)) : at.right - w;
-  const top = at.kind === "lane" ? laneTop(at, h) : Math.min(at.top, FRAME.h - TIP.edge - h);
+  const top = at.kind === "lane" ? laneTop(at, h) : at.kind === "above" ? Math.max(TIP.edge, at.bottom - h) : Math.min(at.top, FRAME.h - TIP.edge - h);
   const fill = withAlpha(P.glassD, 1);
   const sh = shadowTexture(scene, w, h, TIP.radius, { y: TIP.shadow.y, blur: TIP.shadow.blur, color: P.tipShadow });
   scene.add.image(left - sh.margin, top - sh.margin, sh.key).setOrigin(0, 0);
