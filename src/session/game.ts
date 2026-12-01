@@ -103,22 +103,43 @@ export class GameSession {
   static async load(store: SaveStore, newSeed: () => number = randomSeed, scope: GameScope = {}, report: (text: string) => void = () => {}): Promise<GameSession> {
     const recovery: SaveRecovery = {};
     const failed = (what: string, e: unknown) => report(`${what} ${e instanceof Error ? e.message : String(e)}`);
+    // 다른 프로그램이 파일을 잡고 있어 치우지 못해도 게임은 켜요
+    const setAside = async (key: string) => {
+      try {
+        if (store.setAside) await store.setAside(key);
+        else await store.remove(key);
+      } catch (e) {
+        failed("못 읽은 저장을 치우지 못했어요.", e);
+      }
+    };
+    const restoreBackup = async () => {
+      try {
+        const backup = await store.readBackup?.(SAVE_KEYS.garden);
+        return backup != null ? GardenSession.restore(backup) : undefined;
+      } catch (e) {
+        failed("정원 직전 저장도 못 읽었어요.", e);
+        return undefined;
+      }
+    };
     const gardenText = await store.read(SAVE_KEYS.garden);
     let garden: GardenSession | undefined;
-    if (gardenText) {
+    // 빈 파일("")도 깨진 저장이에요. 없는 것으로 보고 덮으면 직전 저장 자리까지 빈 파일이 들어가요
+    if (gardenText !== null) {
       try {
         garden = GardenSession.restore(gardenText);
       } catch (e) {
         failed("정원 저장을 못 읽었어요.", e);
-        try {
-          const backup = await store.readBackup?.(SAVE_KEYS.garden);
-          if (backup) garden = GardenSession.restore(backup);
-        } catch (e2) {
-          failed("정원 직전 저장도 못 읽었어요.", e2);
-        }
+        garden = await restoreBackup();
         recovery.garden = garden ? "backup" : "reset";
         // 다음 쓰기가 못 읽는 파일을 직전 저장 자리에 덮지 않게 먼저 치워요
-        await store.setAside?.(SAVE_KEYS.garden);
+        await setAside(SAVE_KEYS.garden);
+      }
+    } else {
+      // 정원은 없는데 직전 저장이 있으면 치운 뒤 다시 쓰기 전에 꺼진 거예요. 새 정원 대신 직전 저장으로 되돌려요
+      garden = await restoreBackup();
+      if (garden) {
+        recovery.garden = "backup";
+        report("정원 저장이 없어 직전 저장으로 되돌렸어요.");
       }
     }
     const rewrite = !garden || recovery.garden !== undefined;
@@ -128,7 +149,7 @@ export class GameSession {
     game.report = report;
     if (rewrite) game.write(SAVE_KEYS.garden, garden.snapshot());
     const runText = await store.read(SAVE_KEYS.run);
-    if (runText) {
+    if (runText !== null) {
       try {
         const run = RunSession.restore(JSON.parse(runText));
         // 새 정원으로 시작했거나 되돌린 정원에 없는 정령이 나간 판은 잇지 않아요
@@ -139,8 +160,7 @@ export class GameSession {
       } catch (e) {
         failed("판 저장을 못 읽었어요.", e);
         recovery.run = "dropped";
-        if (store.setAside) await store.setAside(SAVE_KEYS.run);
-        else await store.remove(SAVE_KEYS.run);
+        await setAside(SAVE_KEYS.run);
       }
     }
     return game;
