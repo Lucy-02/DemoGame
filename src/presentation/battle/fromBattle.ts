@@ -127,7 +127,7 @@ function orderOf(b: Battle): OrderEntry[] {
       text: richText(b.intent(e).text),
       chips: [{ text: COPY.order.n(i + 1) }, ...(charge && breakable ? [{ text: COPY.order.breakable, tone: "acc" as const }] : [])],
     };
-    return { uid: x.uid, slot: { key: `t${b.turn}:s${b.slots.indexOf(x)}`, n: i + 1, art: e.def.id, action: (main && ACTION_ICON[main.type]) ?? CHARGE_ICON, charge, enemy: enemy < 0 ? undefined : enemy, tip } };
+    return { uid: x.uid, slot: { key: `t${b.turn}:s${b.slots.indexOf(x)}`, n: i + 1, art: e.def.id, action: (main && ACTION_ICON[main.type]) ?? CHARGE_ICON, charge, enemy: enemy < 0 ? undefined : enemy, tip, at: x.at } };
   });
 }
 
@@ -194,7 +194,7 @@ function tokenOf(b: Battle, p: Lane, k: number, slots: number): PlannedToken {
       title: b.spirit(p.owner).def.release.name, kind: vm.name, text: vm.detail.text,
       chips: k < slots ? [{ text: COPY.order.before(k + 1) }] : [],
     };
-    return { token: { key: keyOf(b, p), face: p.owner, icon: "i-spark", mark: "release", undo: undoOf(b, p), tip }, owner: p.owner };
+    return { token: { key: keyOf(b, p), face: p.owner, icon: "i-spark", mark: "release", undo: undoOf(b, p), tip, end: p.end }, owner: p.owner };
   }
   const icon = cardVM(p.card.cardId, p.owner).values[0]?.icon ?? CHARGE_ICON;
   const vm = handCard(b, p.card, p.n === undefined ? undefined : b.planned[p.n]);
@@ -203,7 +203,7 @@ function tokenOf(b: Battle, p: Lane, k: number, slots: number): PlannedToken {
     title: vm.name, kind: COPY.order.card, text: vm.detail.text,
     chips: [...(k < slots ? [{ text: COPY.order.before(k + 1) }] : []), ...(gap ? [{ text: COPY.order.gap, tone: "warn" as const }] : []), ...liveZones(b).filter((z) => p.end >= z.from && p.end < z.to).map((z) => ({ text: COPY.band.chip(z.dmg) }))],
   };
-  return { token: { key: keyOf(b, p), face: p.owner, icon, mark: gap ? "gap" : undefined, undo: undoOf(b, p), tip }, cardId: p.card.cardId, owner: p.owner };
+  return { token: { key: keyOf(b, p), face: p.owner, icon, mark: gap ? "gap" : undefined, undo: undoOf(b, p), tip, end: p.end }, cardId: p.card.cardId, owner: p.owner };
 }
 
 /** 마지막에 놓은 토큰이고 되돌릴 수 있으면 표시해요 (0074 7번) */

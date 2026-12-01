@@ -478,6 +478,9 @@ export const tokens = {
         },
         "leave": {
           "duration": "160ms"
+        },
+        "now": {
+          "from": 1.35
         }
       },
       "join": {
