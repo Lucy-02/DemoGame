@@ -1,9 +1,9 @@
 // 데이터 무결성: JSON끼리 가리키는 ID가 모두 있는지 확인해요.
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ASSETS, CARDS, ENCOUNTERS, ENEMIES, EQUIPMENT, GROWTH, PERSONALITIES, SPIRITS, equipName } from "../core/data";
+import { ASSETS, C, CARDS, ENCOUNTERS, ENEMIES, EQUIPMENT, EVENTS, GROWTH, PERSONALITIES, SPIRITS, equipName } from "../core/data";
 import { DEFAULT_LOCALE, LOCALE_IDS, cardTextIds, equipTextIds } from "../core/l10n";
-import { cardProblems, equipProblems } from "../core/validate";
+import { cardProblems, equipProblems, eventProblems } from "../core/validate";
 import { CARD_FILES } from "./cards";
 import { EQUIP_FILES } from "./equipment";
 import { LOCALES } from "./locales";
@@ -33,6 +33,14 @@ describe("데이터 무결성", () => {
     expect(GROWTH.evolutions.filter((e) => !spiritIds.has(e.spirit)).map((e) => e.spirit)).toEqual([]);
     expect(SPIRITS.filter((s) => !GROWTH.evolutions.some((e) => e.spirit === s.id && e.from === "baby")).map((s) => s.id)).toEqual([]);
     expect([...GROWTH.levels].sort((a, b) => a - b)).toEqual(GROWTH.levels);
+  });
+
+  it("이벤트 풀 필드가 형식에 맞고, 막마다 조건 없이 나오는 이벤트가 있어요 (0176)", () => {
+    expect(ids(EVENTS).size).toBe(EVENTS.length);
+    expect(EVENTS.flatMap((e) => eventProblems(e, C.acts.length))).toEqual([]);
+    for (let act = 1; act <= C.acts.length; act++) {
+      expect(EVENTS.some((e) => (!e.acts || e.acts.includes(act)) && !e.requires?.length), `${act}막`).toBe(true);
+    }
   });
 
   it("카드 데이터가 형식에 맞아요", () => {

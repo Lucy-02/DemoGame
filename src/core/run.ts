@@ -4,7 +4,7 @@ import { addDeed, canEvolve, evolve, evolveChoices, freshSpirit, gainExp, isCard
 import { Rng } from "./rng";
 import { equipSlots, maxHpOf, resonanceLimit, resonanceOf } from "./stats";
 import { ENEMY_TRAITS } from "./types";
-import type { CardDef, DeckCard, DeedDef, Element, EncounterDef, EnemyScale, EnemyTrait, EquipDef, EventDef, EventOutcome, Obtain, Rarity, RunEquip, RunSpirit, SpiritDef, Stage } from "./types";
+import type { CardDef, DeckCard, DeedDef, Element, EncounterDef, EnemyScale, EnemyTrait, EquipDef, EventCondition, EventDef, EventOutcome, Obtain, Rarity, RunEquip, RunSpirit, SpiritDef, Stage } from "./types";
 
 export type NodeType = "battle" | "elite" | "event" | "shop" | "rest" | "boss";
 
@@ -92,6 +92,8 @@ export interface RunSave {
   visited: string[];
   strongElement: Element;
   recentEncounters: string[];
+  /** 이 판에서 이미 나온 이벤트 (0176). 예전 저장에는 없어요 */
+  seenEvents?: string[];
   normalBattles: number;
   act?: number;
   fights?: number;
@@ -123,6 +125,8 @@ export class Run {
   strongElement: Element;
   /** 최근에 만난 편성 (같은 편성은 바로 다시 안 나와요) */
   recentEncounters: string[] = [];
+  /** 이 판에서 나온 이벤트. 나올 수 있는 이벤트를 다 보면 다시 채워요 (0176) */
+  seenEvents: string[] = [];
   /** 지금까지 치른 일반 전투 수 (처음 몇 번은 약한 풀) */
   normalBattles = 0;
   /** 센 기운의 정예를 이미 만났는지. 이 판의 첫 정예는 센 기운 정예예요 (0079) */
@@ -211,7 +215,7 @@ export class Run {
       version: RUN_SAVE_VERSION, opts: copy(this.opts), rng: this.rng.state,
       spirits: copy(this.spirits), deck: copy(this.deck), received: copy(this.received), nextUid: this.nextUid,
       gold: this.gold, frontId: this.frontId, map: copy([...this.map.values()]), current: this.current?.id ?? null, visited: [...this.visited],
-      act: this.act, fights: this.fights, strongElement: this.strongElement, recentEncounters: [...this.recentEncounters], normalBattles: this.normalBattles, strongEliteMet: this.strongEliteMet, bossPeeked: this.bossPeeked, bossGapBonus: this.bossGapBonus,
+      act: this.act, fights: this.fights, strongElement: this.strongElement, recentEncounters: [...this.recentEncounters], seenEvents: [...this.seenEvents], normalBattles: this.normalBattles, strongEliteMet: this.strongEliteMet, bossPeeked: this.bossPeeked, bossGapBonus: this.bossGapBonus,
       removals: this.removals, bossDefeated: this.bossDefeated, rerolls: this.rerolls,
     };
   }
@@ -232,6 +236,7 @@ export class Run {
     run.visited = [...s.visited];
     run.strongElement = s.strongElement;
     run.recentEncounters = [...s.recentEncounters];
+    run.seenEvents = [...(s.seenEvents ?? [])];
     run.normalBattles = s.normalBattles;
     run.act = s.act ?? 1;
     // 예전 저장에는 없어요: 1막뿐이라 지나온 칸으로 세요
@@ -496,8 +501,31 @@ export class Run {
     return { hp: (party?.hp ?? 1) * (act?.hp ?? 1), dmg: (party?.dmg ?? 1) * path * (act?.dmg ?? 1) };
   }
 
+  /** 이 이벤트가 지금 나올 수 있는지: 막과 조건이 모두 맞아요 (0176) */
+  eventAllowed(ev: EventDef): boolean {
+    if (ev.acts && !ev.acts.includes(this.act)) return false;
+    return (ev.requires ?? []).every((c) => this.meets(c));
+  }
+
+  private meets(c: EventCondition): boolean {
+    switch (c.type) {
+      case "hasEquip": return this.spirits.some((s) => s.equipment.length > 0);
+    }
+  }
+
+  /** 이벤트 고르기 (0176): 막 · 조건이 맞는 것 중 이 판에서 아직 안 나온 것. 다 나왔으면 다시 채우고, 바로 앞 이벤트는 빼요 */
   pickEvent(): EventDef {
-    return this.rng.pick(EVENTS);
+    const allowed = EVENTS.filter((e) => this.eventAllowed(e));
+    if (!allowed.length) throw new Error(`${this.act}막에 나올 수 있는 이벤트가 없어요`);
+    let fresh = allowed.filter((e) => !this.seenEvents.includes(e.id));
+    if (!fresh.length) {
+      const last = this.seenEvents[this.seenEvents.length - 1];
+      this.seenEvents = this.seenEvents.filter((id) => !allowed.some((e) => e.id === id));
+      fresh = allowed.length > 1 ? allowed.filter((e) => e.id !== last) : allowed;
+    }
+    const ev = this.rng.pick(fresh);
+    this.seenEvents.push(ev.id);
+    return ev;
   }
 
   // ───────────────────────── 보상 ─────────────────────────

@@ -288,10 +288,18 @@ export type EventOutcome =
 /** 덱에서 카드를 골라야 하는 이벤트 결과 */
 export type DeckPickOutcome = Extract<EventOutcome, { type: "removeCard" | "upgradeCard" | "duplicateCard" }>["type"];
 
+/** 이벤트가 나오는 조건 (0176). 모두 맞아야 나와요. hasEquip: 정령 가운데 누구든 장비를 하나 이상 지녔어요 */
+export const EVENT_CONDITIONS = ["hasEquip"] as const;
+export type EventCondition = { type: (typeof EVENT_CONDITIONS)[number] };
+
 export interface EventDef {
   id: string;
   title: string;
   text: string;
+  /** 나오는 막 (1부터). 없으면 모든 막 (0176) */
+  acts?: number[];
+  /** 나오는 조건. 없으면 늘 나와요 (0176) */
+  requires?: EventCondition[];
   options: { label: string; desc: string; outcome: EventOutcome[] }[];
 }
 
