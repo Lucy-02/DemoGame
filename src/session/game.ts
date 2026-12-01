@@ -29,7 +29,7 @@ export interface SaveStore {
 }
 
 /**
- * 켤 때 저장을 못 읽어서 한 일 (P8-01). 켤 때 가운데 창으로 한 번 알려요 (presentation/notice, 0177).
+ * 켤 때 저장을 못 읽어서 한 일 (P8-01). 켤 때 가운데 창으로 한 번 알려요 (presentation/notice, 0178).
  * garden: backup = 직전 저장으로 되돌림, reset = 새 정원으로 시작. run: dropped = 진행 중이던 판을 버림.
  */
 export interface SaveRecovery {
@@ -85,7 +85,7 @@ export class GameSession {
   recovery: SaveRecovery = {};
   /** 저장을 못 읽거나 못 썼을 때 알릴 곳 (오류 기록) */
   private report: (text: string) => void = () => {};
-  /** 저장을 못 썼을 때 부를 곳 (화면의 저장 실패 창, 0177) */
+  /** 저장을 못 썼을 때 부를 곳 (화면의 저장 실패 창, 0178) */
   private saveErrorListeners: (() => void)[] = [];
   /** 듣는 곳이 생기기 전에 저장을 못 쓴 적이 있나 (켤 때 다시 쓰기가 실패한 경우) */
   private saveErrorPending = false;
@@ -275,7 +275,7 @@ export class GameSession {
   }
 
   /**
-   * 저장을 못 쓸 때마다 불러요 (0177: 같은 판에서 또 실패해도 다시 알려요). 듣기 전에 실패한 적이 있으면 바로 한 번 불러요.
+   * 저장을 못 쓸 때마다 불러요 (0178: 같은 판에서 또 실패해도 다시 알려요). 듣기 전에 실패한 적이 있으면 바로 한 번 불러요.
    * 돌려준 함수를 부르면 그만 들어요.
    */
   onSaveError(listener: () => void): () => void {

@@ -300,7 +300,7 @@ describe("데모 범위 (0101)", () => {
   });
 });
 
-describe("저장 실패 알림 (0177)", () => {
+describe("저장 실패 알림 (0178)", () => {
   class FlakyStore extends MemoryStore {
     fail = false;
     override async write(k: string, t: string) {

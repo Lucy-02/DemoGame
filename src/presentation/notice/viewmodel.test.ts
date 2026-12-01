@@ -1,4 +1,4 @@
-// 저장 복구 · 오류 알림 (0177): 경우마다 무엇을 보이는지, 창 차례
+// 저장 복구 · 오류 알림 (0178): 경우마다 무엇을 보이는지, 창 차례
 import { describe, expect, it } from "vitest";
 import { NoticeQueue } from "./queue";
 import { NOTICES, fatalNotice, recoveryNotice, saveFailedNotice, type NoticeVM } from "./viewmodel";

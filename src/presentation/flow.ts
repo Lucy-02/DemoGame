@@ -61,7 +61,7 @@ export interface FlowOptions {
 export class GameFlow implements LegacyFlow {
   /** 지금 화면이 그리는 판. 판이 닫혀도 결과를 그리는 동안은 남아요 */
   private current?: RunSession;
-  /** 저장 복구 · 저장 실패 알림 창 (0177) */
+  /** 저장 복구 · 저장 실패 알림 창 (0178) */
   private notices = new NoticeQueue((vm) => this.openNotice(vm));
 
   constructor(private game: Phaser.Game, private session: GameSession, private opts: FlowOptions = {}) {
@@ -81,13 +81,13 @@ export class GameFlow implements LegacyFlow {
     // 고르지 않고 껐던 깃들기는 켜자마자 골라요 (0076 9)
     else if (this.session.joinPending) this.join();
     else this.home();
-    // 켤 때 저장을 복구했으면 첫 화면 위에 한 번 알려요. 저장 실패는 그 뒤로 실패할 때마다 (0177)
+    // 켤 때 저장을 복구했으면 첫 화면 위에 한 번 알려요. 저장 실패는 그 뒤로 실패할 때마다 (0178)
     const recovered = recoveryNotice(this.session.recovery);
     if (recovered) this.notices.push(recovered);
     this.session.onSaveError(() => this.notices.push(saveFailedNotice()));
   }
 
-  /** 알림 창: 맨 위 화면을 멈춰 두고 그 위에 띄워요. 화면이 아직 안 떴으면 뜬 뒤에 (0177) */
+  /** 알림 창: 맨 위 화면을 멈춰 두고 그 위에 띄워요. 화면이 아직 안 떴으면 뜬 뒤에 (0178) */
   private openNotice(vm: NoticeVM) {
     const scenes = this.game.scene;
     const top = () => scenes.getScenes(true).filter((s) => s.sys.settings.key !== VEIL_SCENE && s.sys.settings.key !== NOTICE_SCENE).pop();

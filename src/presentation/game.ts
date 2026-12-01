@@ -177,7 +177,7 @@ export async function startGame(parent: string, opts: GameOptions = {}): Promise
           return;
         }
         if (opts.screen === "notice") {
-          // 저장 복구 · 오류 알림 (0177): 켤 때 알림은 메인 화면 위, 저장 실패는 지도 위, 치명 오류는 홀로
+          // 저장 복구 · 오류 알림 (0178): 켤 때 알림은 메인 화면 위, 저장 실패는 지도 위, 치명 오류는 홀로
           const kind = opts.scene ?? "backup";
           if (kind === "save") game.scene.add(MAP_SCENE, MapScene, true, { scene: "mid" } satisfies MapSceneData);
           else if (kind !== "fatal") game.scene.add(HOME_SCENE, HomeScene, true, { scene: kind === "backup" ? "running" : "first" } satisfies HomeSceneData);

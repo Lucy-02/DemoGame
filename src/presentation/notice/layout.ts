@@ -1,4 +1,4 @@
-// 저장 복구 · 오류 알림 창 배치 (0177). 틀은 정원 밖 창의 가운데 유리 틀(0047, result/views/window의 drawWindow),
+// 저장 복구 · 오류 알림 창 배치 (0178). 틀은 정원 밖 창의 가운데 유리 틀(0047, result/views/window의 drawWindow),
 // 버튼 높이 · 둥글기 · 사이는 포기 확인 창(menu/layout CONFIRM) 값을 그대로 써요.
 // 나머지는 시안 gaps-2026-12-02 ① 1-A에서 옮긴 임시 값이에요 (TODO_TOKEN, Lucy 확인 전).
 import { CONFIRM, FRAME } from "../menu/layout";
