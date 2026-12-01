@@ -6,6 +6,7 @@ import { render, size, type Node } from "../style/flex";
 import { gather } from "../style/gather";
 import { shadowTexture } from "../style/shadow";
 import { inlineLine, lineBox, wrapSpans, type Span } from "../style/text";
+import { noteHover } from "../../session/playtest";
 import type { RichText, TipBlock, TipContent } from "./content";
 import type { RoleStyle, TipSkin } from "./skins";
 
@@ -103,6 +104,7 @@ export function measureTooltip(skin: TipSkin, content: TipContent) {
 /** 툴팁을 그려요. 돌려주는 Container 원점은 판 왼쪽 위예요. */
 export function drawTooltip(scene: Phaser.Scene, spec: TooltipSpec): Phaser.GameObjects.Container {
   const { skin, at } = spec;
+  noteHover(JSON.stringify(spec.content));
   const { w, h, blocks } = measureTooltip(skin, spec.content);
   const top = "top" in at ? at.top : at.bottom - h;
   const [pt, , , pl] = skin.pad;

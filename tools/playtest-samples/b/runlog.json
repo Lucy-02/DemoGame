@@ -1,0 +1,3 @@
+[
+  {"v":2,"at":"2026-12-03T14:02:11.000Z","seed":5511,"party":["glass_salamander"],"act":1,"floor":2,"fights":1,"end":"abandon","lastAct":2,"ms":388000,"resumed":true,"firstCardMs":131000,"battles":[{"enemies":["moss_slime_first"],"turns":7,"won":true,"reorders":0}],"hovers":0}
+]
