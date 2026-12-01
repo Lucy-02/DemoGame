@@ -23,11 +23,11 @@ import { drawBackdrop } from "./views/backdrop";
 import { drawGuide, type GuideBox } from "./views/guide";
 import { createHand, drawBand, drawEnd, drawMana, handBoxes, preloadHand, type EndSnapshot, type HandSnapshot, type HandView } from "./views/hand";
 import { createPick, preloadPick, type PickView } from "./views/pick";
-import { drawOrder, drawOrderRing, preloadOrder, preloadOrderIcon, type OrderHit } from "./views/order";
+import { drawOrder, drawOrderRing, preloadOrder, preloadOrderIcon, type OrderHit, type OrderMark } from "./views/order";
 import { drawTooltip } from "../tooltip/Tooltip";
 import { GLASS } from "../tooltip/skins";
 import { ALLY, BAND, DRAG, END, ENEMY, FRAME, INTENT, SYS, TARGETING } from "./layout";
-import { playOrderMotion, snapshotOrder, type OrderSnapshot } from "./views/orderMotion";
+import { dropHeldMark, playOrderMotion, showHeldMark, snapshotOrder, type OrderSnapshot } from "./views/orderMotion";
 import { SYS_ICONS, drawSys } from "./views/topbar";
 import { hitSpan, playUnitMotion, type UnitActor } from "./views/unitMotion";
 import { aimsAt, drawAlly, drawAllyPulse, drawEnemy, drawIntent, drawMarkTip, drawUnitTip, dropValueTextures, losesHp, placeEnemies, preloadUnits, type UnitBounds, type UnitView } from "./views/units";
@@ -174,6 +174,10 @@ export class BattleScene extends Phaser.Scene {
   private pick: PickView | null = null;
   /** 앞 장면의 순서표 (장면을 다시 그려도 남아요) */
   private orderPrev?: { session?: BattleSession; snap: OrderSnapshot };
+  /** 쉬는 필드의 순서표 (미리보기에서 돌아오면 다시 앞 장면이 돼요) */
+  private orderRest?: OrderSnapshot;
+  /** 미리보기 필드마다 든 카드 자리 토큰과 그 표 (0077 1번) */
+  private previewOrder = new WeakMap<Phaser.GameObjects.Container, { held: OrderMark; snap: OrderSnapshot }>();
   /** 앞 장면의 턴 종료 버튼 모양 (0086) */
   private endPrev?: { session: BattleSession; end: EndSnapshot; mana: number };
   /** 앞 장면의 손패 (0086). turn = 그 장면의 턴 */
@@ -670,9 +674,17 @@ export class BattleScene extends Phaser.Scene {
   private showField(field: Phaser.GameObjects.Container | null) {
     const next = field ?? this.rest;
     if (next === this.shown) return;
+    const was = this.shown;
     this.shown?.setVisible(false);
     next.setVisible(true);
     this.shown = next;
+    // 든 카드 자리 토큰 (0077 1번). 카드를 놓아 다음 장면으로 가는 중이면 그대로 둬요: 다음 장면이 든 자리에서 이어받아요
+    if (this.leaving) return;
+    const from = was ? this.previewOrder.get(was) : undefined, to = this.previewOrder.get(next);
+    if (to && (!from || from.held.key !== to.held.key || from.held.x !== to.held.x)) showHeldMark(this, to.held);
+    // 되돌림: 든 자리가 흐려져 빠져요
+    if (from && !to) dropHeldMark(this, from.held, from.snap, this.fieldLayer);
+    if (this.session && this.orderPrev?.session === this.session) this.orderPrev.snap = to?.snap ?? this.orderRest ?? this.orderPrev.snap;
   }
 
 
@@ -696,22 +708,28 @@ export class BattleScene extends Phaser.Scene {
       if (!f) actors.push({ ref, view, root: c });
     };
     const cutOrders = new Set(this.vm.enemies.filter((_, i) => o?.enemies[i]?.cut).flatMap((e) => (e.intent?.order !== undefined ? [e.intent.order] : [])));
+    let heldMark: { held: OrderMark; snap: OrderSnapshot } | undefined;
     const root = gather(this, 0, 0, () => {
       // 든 카드: 들어갈 자리에 흰 점선 토큰, 끊을 적은 배지가 브레이크 기호로 (0074)
       const held = card ? this.vm.plays[card]?.slot : undefined;
       const bundles = held && this.vm.order.bundles
         ? this.vm.order.bundles.map((l, k) => (k === held.bundle ? [...l.slice(0, held.i), held.token, ...l.slice(held.i)] : l))
         : this.vm.order.bundles;
-      const order = drawOrder(this, {
+      const orderVm = {
         ...this.vm.order, bundles, bands: held?.bands ?? this.vm.order.bands,
         slots: this.vm.order.slots.map((s) => (cutOrders.has(s.n) ? { ...s, cut: "plan" as const } : s)),
-      });
+      };
+      const order = drawOrder(this, orderVm);
       if (!f) {
         this.orderHits = order.hits;
         // 앞 장면의 토큰 자리에서 이어 움직여요 (0077). 다른 전투의 표와는 잇지 않아요
         const prev = this.orderPrev;
-        if (prev && prev.session === this.session) playOrderMotion(this, prev.snap, order.marks, order.cursor);
-        this.orderPrev = { session: this.session, snap: snapshotOrder(order.marks, order.cursor) };
+        if (prev && prev.session === this.session) playOrderMotion(this, prev.snap, order.marks, order.cursor, !!this.vm.order.playing || !!prev.snap.vm?.playing);
+        this.orderRest = snapshotOrder(order.marks, order.cursor, orderVm);
+        this.orderPrev = { session: this.session, snap: this.orderRest };
+      } else {
+        const mark = order.marks.find((m) => m.held);
+        if (mark) heldMark = { held: mark, snap: snapshotOrder(order.marks, order.cursor, orderVm) };
       }
       this.vm.allies.forEach((a, i) => {
         const ref = { side: "ally", i } as const;
@@ -733,6 +751,7 @@ export class BattleScene extends Phaser.Scene {
     });
     this.fieldLayer.add(root);
     root.setVisible(!f);
+    if (heldMark) this.previewOrder.set(root, heldMark);
     // 재생 중 유닛 반응: 알약 · 잔상은 필드 맨 위에 (0086)
     if (!f && this.playback) {
       const fx = this.add.container(0, 0);

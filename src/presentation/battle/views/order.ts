@@ -206,10 +206,34 @@ export interface OrderMark {
   past: boolean;
   held?: boolean;
   cut?: boolean;
+  /** 적 칸: 지금 차례 (흰 테)와 그 테 */
+  now?: boolean;
+  ring?: Phaser.GameObjects.Image;
+  /** 적 칸: 번호와 그 글자, 같은 자리에 다른 번호를 그리는 함수 (번호 교차, 0077 6번) */
+  n?: number;
+  num?: Phaser.GameObjects.Text;
+  numAt?: (n: number) => Phaser.GameObjects.Text;
   node: Phaser.GameObjects.Container;
   alpha: () => Opacity;
   /** 이 장면에서의 불투명도 */
   fade: number;
+}
+
+/** 든 카드 자리의 흰 점선 테 (놓을 때 이 테만 흐려져 빠져요, 0077 1번) */
+export function drawHeldRing(scene: Phaser.Scene, cx: number, cy: number, d: number) {
+  return drawRing(scene, cx, cy, d, { color: P.ink, dash: true });
+}
+
+/** 앞 장면의 순서표를 판 없이 다시 그려요 (빠진 토큰 · 지난 표가 제자리에서 흐려질 때). keep이 있으면 그 토큰만 남겨요 */
+export function drawOrderGhost(scene: Phaser.Scene, vm: BattleVM["order"], keep?: (m: OrderMark) => boolean) {
+  let marks: OrderMark[] = [];
+  const root = gather(scene, 0, 0, () => { marks = drawOrder(scene, vm, { bare: true }).marks; });
+  if (keep) {
+    const kept = new Set(marks.filter(keep).map((m) => m.node));
+    for (const c of [...root.list]) if (!kept.has(c as Phaser.GameObjects.Container)) c.destroy();
+    marks = marks.filter((m) => kept.has(m.node));
+  }
+  return { root, marks };
 }
 
 /** 재생 위치 선 */
@@ -222,7 +246,7 @@ export interface OrderCursor {
  * 순서표 (0038): [머리] │ [묶음] ─ ①적 ─ [묶음] ─ ②적 ─ … ─ [꼬리 묶음]. 오른쪽 끝이 이번 턴의 끝이에요 (0074 12번).
  * 묶음 칸은 모두 같은 폭(가장 긴 묶음)이고, 묶음은 칸 안에서 다음 적 쪽에 붙어요. 빈 칸은 연결선만.
  */
-export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"]): { g: Phaser.GameObjects.Graphics; hits: OrderHit[]; marks: OrderMark[]; cursor?: OrderCursor } {
+export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"], opts: { bare?: boolean } = {}): { g: Phaser.GameObjects.Graphics; hits: OrderHit[]; marks: OrderMark[]; cursor?: OrderCursor } {
   const hits: OrderHit[] = [];
   /** 띠는 토큰 뒤에 깔려 있어서 토큰이 먼저 잡혀요 */
   const bandHits: OrderHit[] = [];
@@ -266,8 +290,10 @@ export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"]): { g: Phas
   const x0 = O.cx - w / 2;
   const cy = O.top + O.h / 2;
 
+  // bare = 판 · 머리 · 구분선 없이 (앞 장면을 겹쳐 그릴 때)
+  const bare = !!opts.bare;
   const g = scene.add.graphics();
-  box(g, x0, O.top, w, O.h, O.radius, { fill: P.glass, ring: { width: 1, color: P.glassLine } });
+  if (!bare) box(g, x0, O.top, w, O.h, O.radius, { fill: P.glass, ring: { width: 1, color: P.glassLine } });
 
   const lineTop = (size: string) => cy - (px(size) * LINE_HEIGHT) / 2 + textTopInLine(size);
   let x = x0 + O.padX;
@@ -276,14 +302,16 @@ export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"]): { g: Phas
   const headTop = cy - (vm.head?.place ? placeH + stateH : stateH) / 2;
   const stateTop = (vm.head?.place ? headTop + placeH : headTop) + textTopInLine(HEAD.state);
   const stateCy = (vm.head?.place ? headTop + placeH : headTop) + stateH / 2;
-  if (vm.head?.place) scene.add.text(x, headTop + textTopInLine(HEAD.place), vm.head.place, textStyle(HEAD.place, P.ink3));
-  let hx = x;
-  if (turnText) {
-    scene.add.text(hx, stateTop, turnText, textStyle(HEAD.state, P.ink));
-    hx += turnW;
+  if (!bare) {
+    if (vm.head?.place) scene.add.text(x, headTop + textTopInLine(HEAD.place), vm.head.place, textStyle(HEAD.place, P.ink3));
+    let hx = x;
+    if (turnText) {
+      scene.add.text(hx, stateTop, turnText, textStyle(HEAD.state, P.ink));
+      hx += turnW;
+    }
+    circle(g, hx + O.head.dot / 2, stateCy, O.head.dot, vm.playing ? { ring: { width: O.head.playRing, color: P.ink } } : { fill: P.ink });
+    scene.add.text(hx + O.head.dot + O.head.gap, stateTop, phaseText, textStyle(HEAD.state, P.ink));
   }
-  circle(g, hx + O.head.dot / 2, stateCy, O.head.dot, vm.playing ? { ring: { width: O.head.playRing, color: P.ink } } : { fill: P.ink });
-  scene.add.text(hx + O.head.dot + O.head.gap, stateTop, phaseText, textStyle(HEAD.state, P.ink));
   x += headW;
 
   const line = (len: number) => {
@@ -305,7 +333,10 @@ export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"]): { g: Phas
     let op: Opacity | undefined;
     const alpha = () => (op ??= opacityOf(node));
     if (fade !== undefined) alpha().value = fade;
-    if (mark.key) marks.push({ ...mark, node, alpha, fade: fade ?? 1 });
+    if (!mark.key) return undefined;
+    const m: OrderMark = { ...mark, node, alpha, fade: fade ?? 1 };
+    marks.push(m);
+    return m;
   };
 
   /** 묶음 칸 (.slot): 칸 폭만큼 연결선이 지나가고, 묶음은 다음 적 쪽(오른쪽)에 붙어 선을 덮어요 */
@@ -362,7 +393,7 @@ export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"]): { g: Phas
     x += bw;
   };
 
-  box(g, x + O.head.padR, cy - O.head.h / 2, O.head.line, O.head.h, 0, { fill: P.glassLine });
+  if (!bare) box(g, x + O.head.padR, cy - O.head.h / 2, O.head.line, O.head.h, 0, { fill: P.glassLine });
   x += dividerW;
   for (const [k, s] of vm.slots.entries()) {
     cell(k);
@@ -372,18 +403,23 @@ export function drawOrder(scene: Phaser.Scene, vm: BattleVM["order"]): { g: Phas
     const fx = nx + O.enemy.numW + O.enemy.gap + O.face / 2;
     const badge = () => drawBadge(scene, fx, cy, ENEMY_BADGE, enemyBadge(s));
     hits.push({ kind: "enemy", slot: k, x: fx - O.face / 2, y: cy - O.face / 2, w: O.face, h: O.face, badge });
-    token(() => {
-      const numText = String(s.n);
-      scene.add.text(nx + (O.enemy.numW - measure(numText, NUM)) / 2, lineTop(NUM), numText, textStyle(NUM, P.ink3));
+    const numAt = (n: number) => {
+      const t = String(n);
+      return scene.add.text(nx + (O.enemy.numW - measure(t, NUM)) / 2, lineTop(NUM), t, textStyle(NUM, P.ink3));
+    };
+    let num: Phaser.GameObjects.Text | undefined, ring: Phaser.GameObjects.Image | undefined;
+    const m = token(() => {
+      num = numAt(s.n);
       // 끊긴 적은 얼굴만 흐리고 배지는 그대로 (0074 10번)
       const face = gather(scene, 0, 0, () => {
         circle(scene.add.graphics(), fx, cy, O.face, { fill: P.face });
         if (!drawEnemyFace(scene, s.art, fx, cy, O.face)) placeholderArt(scene, fx - O.art / 2, cy - O.art / 2, O.art, O.art, P.ink3);
       });
       if (s.cut === "done") opacityOf(face).value = O.fade.cutFace;
-      if (s.state === "now") drawRing(scene, fx, cy, O.face, { color: P.ink });
+      if (s.state === "now") ring = drawRing(scene, fx, cy, O.face, { color: P.ink });
       badge();
-    }, s.state === "past" ? O.fade.past : undefined, { key: s.key, kind: "enemy", x: fx, y: cy, d: O.face, past: s.state === "past", cut: s.cut === "done" });
+    }, s.state === "past" ? O.fade.past : undefined, { key: s.key, kind: "enemy", x: fx, y: cy, d: O.face, past: s.state === "past", cut: s.cut === "done", now: s.state === "now", n: s.n, numAt });
+    if (m) Object.assign(m, { num, ring });
     x += slotW;
     line(fit.line);
   }
