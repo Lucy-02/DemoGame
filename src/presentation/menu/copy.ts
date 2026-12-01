@@ -1,5 +1,7 @@
+import { localized, term } from "../l10n";
+
 // 판 안 메뉴 · 설정 문구 (0084). 버튼은 명사구(3절), 확인 창 제목은 `~할까요?`(9절), 버튼에 다는 호버 설명은 해요체(2절 끝 · 8절).
-export const COPY = {
+export const COPY = localized("menu", {
   resume: "계속",
   settings: "설정",
   toHome: "메인으로",
@@ -20,4 +22,25 @@ export const COPY = {
   speeds: { normal: "보통", fast: "빠르게" },
   shake: "화면 흔들림",
   percent: (v: number) => String(Math.round(v * 100)),
-};
+}, {
+  en: {
+    resume: "Resume",
+    settings: "Settings",
+    toHome: "Main Menu",
+    giveUp: `Abandon ${term("expedition")}`,
+    glossary: term("glossary"),
+    close: "Close",
+    giveUpTitle: `Abandon this ${term("expedition")}?`,
+    tip: {
+      toHome: "Saved at the moment you entered this node. Continuing starts this node from the beginning.",
+      giveUp: `The ${term("expedition")} ends in defeat. Experience from won battles and equipment you hold are kept.`,
+      speed: "Only playback after End Turn gets faster.",
+      shake: "When off, the screen does not shake or flash.",
+    },
+    volume: { master: "Master Volume", music: "Music", sfx: "Sound Effects" },
+    fullscreen: "Fullscreen",
+    speed: "Playback Speed",
+    speeds: { normal: "Normal", fast: "Fast" },
+    shake: "Screen Shake",
+  },
+});

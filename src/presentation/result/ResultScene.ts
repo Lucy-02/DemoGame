@@ -333,7 +333,8 @@ export class ResultScene extends Phaser.Scene {
         click: on && canRaise ? () => this.setPick("equip") : undefined,
       });
       if (canRaise) drawRaiseStrip(this, !on ? "off" : raising ? "picked" : "idle", at.strips[1], { click: on ? () => this.setPick("raise") : undefined });
-      if (hover?.kind === "strip") tip = () => drawEquipTip(this, offer.tip, { kind: "below", right: at.col.x + at.col.w, top: strip.bottom + EQUIP_TIP.belowStrip });
+      // 장비 줄 위에 떠요: 장비 차례에는 흐려진 보상 카드만 덮고, 공명 줄 · 정령 줄은 남아요
+      if (hover?.kind === "strip") tip = () => drawEquipTip(this, offer.tip, { kind: "above", right: at.col.x + at.col.w, bottom: strip.top - EQUIP_TIP.belowStrip });
     }
 
     // 보상 카드: 왼→오 = 줄 위→아래

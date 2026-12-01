@@ -305,7 +305,7 @@ function drawSeat(scene: Phaser.Scene, s: SeatVM, x: number, y: number, front: b
   const E = K.equip, mini = EQUIP_MINI.s32;
   const slots: Node = { t: "row", gap: E.gap, children: s.slots.map((e) => miniSlotNode(scene, e, mini, { pips: true })) };
   render(scene, slots, x + K.w - E.right - size(slots).w, y + E.top);
-  // 이름 · Lv, 기호, 성격 칩, 능력치. 열린 성격을 펼치면 능력치 자리에 칩들이 놓여요 (넘치면 아래로 줄을 더해요)
+  // 이름 · Lv, 기호, 성격 칩, 능력치. 열린 성격을 펼치면 기호 · 능력치 줄을 접고 그 자리에 칩들이 놓여요 (넘치면 아래로 줄을 더해요)
   const M = K.meta, S = INFO.stats;
   const spot = (node: BoxNode, what: "chip" | PersonalityVM): Node => {
     const ns = size(node);
@@ -330,10 +330,10 @@ function drawSeat(scene: Phaser.Scene, s: SeatVM, x: number, y: number, front: b
     t: "col", gap: M.gap, align: "start",
     children: [
       { t: "row", gap: M.nameGap, align: "baseline", children: [text(s.name, TR.name, P.ink), text(RUN_COPY.lv(s.level), TR.level, P.ink3Spirit)] },
-      { t: "row", gap: M.iconGap, align: "center", children: [
+      ...(pick.open ? [] : [{ t: "row", gap: M.iconGap, align: "center", children: [
         { t: "icon", id: s.element, w: M.icon, h: M.icon, tint: P.ink2 },
         { t: "icon", id: s.role, w: M.icon, h: M.icon, tint: P.ink2 },
-      ] },
+      ] } as Node]),
       spot(chip(pick.now.name, { hot: pick.chipHot, caret: pick.rest.length > 0, open: pick.open }), "chip"),
       pick.open ? { t: "col", gap: K.pick.rowGap, children: rows.map((r): Node => ({ t: "row", gap: K.pick.gap, children: r })) } : { t: "row", gap: S.gap, align: "center", children: STAT_IDS.map((k): Node => ({
         t: "row", gap: S.iconGap, align: "center",

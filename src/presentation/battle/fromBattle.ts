@@ -324,9 +324,10 @@ const canBreak = (b: Battle) => [...b.draw, ...b.hand, ...b.discard, ...b.hold.h
 function tipLines(b: Battle, e: BEnemy): RichText[] {
   const it = b.intent(e);
   const action = it.kind === "skip" ? richText(it.text) : [{ text: `${it.name} · ` }, ...richText(it.text)];
-  return e.charging && canBreak(b) ? [action, BREAKABLE] : [action];
+  return e.charging && canBreak(b) ? [action, breakable()] : [action];
 }
-const BREAKABLE: RichText = richText(COPY.order.breakable);
+/** 읽는 순간의 언어로 만들어요 (문구 표가 언어를 따라가요) */
+const breakable = (): RichText => richText(COPY.order.breakable);
 
 /** 특성 칩 (0072 7번): 되돌리기는 이번 턴 첫 타격을 받으면 꺼져요 (0096) */
 function traitsOf(e: BEnemy): EnemyVM["traits"] {
