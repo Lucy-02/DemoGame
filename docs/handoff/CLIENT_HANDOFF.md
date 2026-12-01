@@ -148,13 +148,13 @@ src/session/shop.ts            상점 세션: buy·heal·remove 명령 → Run, 
 src/session/garden.ts          정원 세션: 명령 → core/garden → onChange. snapshot/restore
 src/session/run.ts             판 세션: 판의 자리(phase) + enter·leave·finishBattle·finishReward. 칸 사이 저장 save/restore
 src/session/game.ts            게임 세션: 정원 + 판 + platform 저장. 판 떠나기·경험(grantBattle)·판 닫기(endRun)
-src/presentation/flow.ts       게임 흐름: phase를 보고 그 칸을 맡은 화면을 열어요. 새 화면이 없는 칸은 임시 장면
+src/presentation/flow.ts       게임 흐름: phase를 보고 그 칸을 맡은 화면을 열어요
 src/core/garden.ts             정원에 남는 것: 줄 · 성격 · 완주로 연 성격 · 다시 뽑기 (0157)
 src/core/growth.ts             판 안 성장 규칙 (0157), 수치는 src/data/growth.json
 src/presentation/menu/         판 안 메뉴 · 포기 확인(MenuScene) · 설정 창(SettingsScene), 0090. hooks.ts: 톱니 · Esc로 메뉴 열기(openRunMenu · bindMenuKey), settingsOf(scene), playbackScale. 고정 장면 ?screen=menu|settings
+src/presentation/notice/       저장 복구 · 오류 알림 (0178, ?screen=notice&scene=backup|reset|dropped|resetDropped|save|fatal). 흐름(flow.ts)이 켤 때 recovery · 저장 실패(onSaveError)를 NoticeQueue로 하나씩 띄우고, 치명 오류는 app의 watchFatal → showFatal(화면 전체)
 src/session/settings.ts        설정 값(볼륨 셋 · 전체화면 · 속도 · 흔들림)과 저장(키 settings). SettingsSession: state · set(patch) · onChange
 src/presentation/style/        CSS 재현 도우미 (6절). flex 노드에 onClick(클릭 영역)·wrap(줄바꿈 글자)
-src/presentation/placeholder/  예전 임시 장면. flow.ts에서 새 화면이 없는 칸만 맡아요. 새 화면이 규칙에 연결될 때마다 해당 화면을 지움
 src/core, src/data             게임 로직·데이터. UI 작업에서 건드리지 않음. 바꾸면 골든 스냅샷 이유를 PR에
 src/platform, electron/        저장·창. 렌더러는 Electron을 직접 import하지 않음(window.platformBridge)
 tools/visual/compare.ts        pnpm visual
@@ -259,4 +259,4 @@ pnpm visual --screen spirits [--frame s-f1..s-f5] [--select <정령>] [--tab ove
 - 성장 길 카드를 카드 몸체(`card/HandCard`)로, 이야기 문안(S3 뒤)
 - 정렬·필터·편성 바꾸기는 모양만 있어요 (출전 준비 화면과 함께)
 
-임시 UI(`src/presentation/placeholder`)는 화면 단위로 지워요: 새 화면이 `src/core` 규칙에 연결되면 같은 일을 하던 임시 화면을 그 PR에서 함께 지워요 (Lucy 2026-10-31). 연결 전에는 남겨 둬요. 지금 판의 지도·이벤트·휴식·판 결과는 아직 임시 장면이 맡아요(`presentation/flow.ts`).
+예전 임시 UI(placeholder 폴더)는 모든 칸을 새 화면이 맡게 되어 지웠어요(2026-12). `?screen=legacy` 시험 판은 새 화면으로 돌아요.

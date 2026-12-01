@@ -27,12 +27,13 @@ const peek = (page: Page) => page.evaluate((): Peek => {
 /**
  * 누른 것이 화면에 반영될 때까지: 게임이 몇 프레임 더 돌고, 만들어지는 중인 장면이 없을 때까지 기다려요.
  * 시간으로 기다리면 느린 기계(CI)에서 다음 창이 그려지기 전에 눌러 버려요.
+ * INIT(1)은 더해 두기만 하고 한 번도 띄우지 않은 장면이라 기다리지 않아요(알림 창, 0178).
  */
 const settle = (page: Page) => page.evaluate(() => new Promise<void>((done) => {
   const game = (window as unknown as { game: Phaser.Game }).game;
   let left = 4;
   const step = () => {
-    const busy = game.scene.getScenes(false).some((s) => s.sys.settings.status > 0 && s.sys.settings.status < 5);
+    const busy = game.scene.getScenes(false).some((s) => s.sys.settings.status > 1 && s.sys.settings.status < 5);
     if (busy || --left > 0) return;
     game.events.off("poststep", step);
     done();
@@ -100,7 +101,7 @@ test("판 안 메뉴: 설정 · 메인으로 · 탐험 포기", async ({ page })
   // 전투에서 Esc → 메인으로 → 이어하기: 같은 전투가 다시 열려요
   await page.evaluate(() => {
     const w = window as unknown as { game: Phaser.Game; session: { run: { run: { reachable(): { id: string }[] } } } };
-    (w.game.registry.get("legacyFlow") as { enter(id: string): void }).enter(w.session.run.run.reachable()[0].id);
+    (w.game.registry.get("gameFlow") as { enter(id: string): void }).enter(w.session.run.run.reachable()[0].id);
   });
   await on(page, "battle");
   await page.keyboard.press("Escape");

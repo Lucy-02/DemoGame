@@ -51,6 +51,11 @@ export class VeilScene extends Phaser.Scene {
     this.covered();
   }
 
+  /** 덮는 중이거나 다음 화면이 뜨기를 기다리는 중 (그 화면을 멈추면 막이 걷히지 않아요) */
+  get busy(): boolean {
+    return this.covering || !!this.swap || !!this.ready;
+  }
+
   private covered() {
     this.covering = false;
     const swap = this.swap;

@@ -14,3 +14,18 @@ export function installErrorLog(platform: Platform, version: string, target: Pic
   target.addEventListener("error", (e) => send("error", (e as ErrorEvent).error ?? (e as ErrorEvent).message));
   target.addEventListener("unhandledrejection", (e) => send("unhandledrejection", (e as PromiseRejectionEvent).reason));
 }
+
+/**
+ * 잡히지 않은 오류가 나면 한 번만 onFatal을 불러요 (치명 오류 화면, 0178).
+ * Error 객체가 실린 오류만 세요: 브라우저가 알리는 메시지뿐인 경고(ResizeObserver 등)는 기록에만 남아요.
+ */
+export function watchFatal(onFatal: () => void, target: Pick<Window, "addEventListener"> = window) {
+  let fired = false;
+  const fire = (reason: unknown) => {
+    if (fired || !(reason instanceof Error)) return;
+    fired = true;
+    onFatal();
+  };
+  target.addEventListener("error", (e) => fire((e as ErrorEvent).error));
+  target.addEventListener("unhandledrejection", (e) => fire((e as PromiseRejectionEvent).reason));
+}

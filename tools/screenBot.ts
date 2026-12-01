@@ -11,6 +11,7 @@ import { smartPlayTurn } from "./bot";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
+const INIT = 1;
 const RUNNING = 5;
 const rng = new Rng(1);
 
@@ -30,6 +31,8 @@ export interface Tick {
   endedAct?: number;
   /** 지금 전투에 보이는 2막 규칙 (방전 칸 · 땅속 숨기) */
   marks?: string[];
+  /** 찍기 훅이 붙잡은 누르기의 이름 (다음 tick에 눌러요) */
+  held?: string;
 }
 
 let wins = 0;
@@ -69,6 +72,16 @@ export function setWaitAtHome(runs: number) {
   waitAtHome = runs;
 }
 
+/**
+ * 찍기 훅 (화면 점검, tests/run/screenAudit.spec.ts): 누르기 직전에 불러요. 이름을 돌려주면 그 누르기를 한 번 붙잡아 두고,
+ * 다음 tick에 같은 장면이 떠 있으면 그대로 눌러요. 그 사이에 테스트가 화면을 찍어요.
+ */
+let hold: ((p: { scene: string; did: string }) => string | undefined) | undefined;
+let held: { scene: Loose; press: Press } | undefined;
+export function setHold(fn: typeof hold) {
+  hold = fn;
+}
+
 /** 이번 턴 카드를 이미 놓은 전투 */
 const placed = new WeakMap<object, number>();
 
@@ -79,8 +92,8 @@ function top(game: Phaser.Game): Loose | undefined {
   const veil = game.scene.getScene("veil") as Loose | null;
   if (veiled(game)) return undefined;
   const all = game.scene.getScenes(true).filter((s) => s !== veil);
-  // 만들어지는 중(불러오기 · create)인 장면이 하나라도 있으면 기다려요
-  if (game.scene.getScenes(false).some((s) => s !== veil && s.sys.settings.status > 0 && s.sys.settings.status < RUNNING)) return undefined;
+  // 만들어지는 중(불러오기 · create)인 장면이 하나라도 있으면 기다려요. INIT(1)은 더해 두기만 하고 한 번도 띄우지 않은 장면이에요(알림 창, 0178)
+  if (game.scene.getScenes(false).some((s) => s !== veil && s.sys.settings.status > INIT && s.sys.settings.status < RUNNING)) return undefined;
   return all[all.length - 1];
 }
 
@@ -111,8 +124,19 @@ export function tick(): Tick {
   const out: Tick = { scene: s?.sys.settings.key, runs: w.session.garden.state.runs ?? 0, wins };
   out.wait = waiting(w.game, s);
   if (!s || frame - pressedAt < 2) return out;
-  const p = act(s, w.session);
-  if (!p) return out;
+  let p: Press | undefined;
+  if (held && held.scene === s) p = held.press;
+  else {
+    p = act(s, w.session);
+    if (!p) return out;
+    const name = hold?.({ scene: s.sys.settings.key, did: p.did });
+    if (name) {
+      held = { scene: s, press: p };
+      out.held = name;
+      return out;
+    }
+  }
+  held = undefined;
   out.wait = undefined;
   p.press();
   pressedAt = frame;

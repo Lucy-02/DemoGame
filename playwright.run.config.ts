@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 // 화면으로 한 판을 끝까지 도는 점검 (`pnpm test:run`). 개발 서버를 띄우고 브라우저로 돌아요.
-const PORT = 5233;
+// 다른 작업 폴더의 개발 서버와 겹치지 않게 RUN_PORT로 바꿀 수 있어요 (reuseExistingServer라 같은 포트면 남의 서버를 써요)
+const PORT = Number(process.env.RUN_PORT) || 5233;
 
 export default defineConfig({
   testDir: "tests/run",

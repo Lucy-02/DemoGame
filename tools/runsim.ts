@@ -2,7 +2,7 @@
 // 인카운터 하나만 보는 sim.ts와 달리 덱이 자라고 HP가 깎인 채 보스를 만나요.
 // 사용: pnpm runsim [반복 수] [파티 a,b,c] [--adult] [--all] [--bot basic|smart|search|ladder] [--branch 정령:갈래,…] [--strong fire|forest|wind] [--acts 5] [--awakened]
 //   판 단위 버릇만 바꿔 재기 (전투 봇은 그대로):
-//     --reward default|any|skip|branch|only:카드id   보상 카드: 가려 받기(기본) · 아무거나 · 전부 넘기기 · 갈래부터 열기(0157) · 이 카드만
+//     --reward default|any|skip|branch|only:카드id   보상 카드: 가려 받기(기본, 2막부터 갈래 먼저) · 아무거나 · 전부 넘기기 · 갈래부터 열기(0157) · 이 카드만
 //     --path default|fight|avoid|elite|noelite 길: 기본 · 전투 먼저 · 전투 아닌 칸 먼저 · 정예 먼저 · 정예 피하기
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
 //   표: --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
@@ -227,7 +227,8 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
     if (mode === "skip") return null;
     if (mode === "any") return rng.pick(cards).cardId;
     if (mode.startsWith("only:")) return cards.find((c) => c.cardId === mode.slice(5))?.cardId ?? null;
-    if (mode === "branch") {
+    // 가려 고르는 봇(smart · search)은 2막부터 갈래 카드를 먼저 받아요: 진화가 막히지 않게 (2026-12-01, 1막부터 받으면 1막이 약해져요)
+    if (mode === "branch" || (mode === "default" && kind !== "basic" && run.act >= 2)) {
       // 갈래가 아직 하나도 안 열린 유체의 갈래 카드를 먼저 받아요 (갈래 조건에 가장 가까운 것부터). 없으면 봇의 버릇대로
       const need = cards.flatMap((c) => {
         const branch = cardDef(c.cardId).branch;
