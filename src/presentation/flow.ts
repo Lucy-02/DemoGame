@@ -1,8 +1,7 @@
 // 게임 흐름: 메인 화면에서 판을 떠나 끝내고 돌아오는 길을 화면 사이에 이어요.
-// 판의 자리(RunSession.phase)를 보고 그 자리를 맡은 화면을 열어요. 새 화면이 없는 칸은 임시 장면(placeholder)이 맡아요.
+// 판의 자리(RunSession.phase)를 보고 그 자리를 맡은 화면을 열어요.
 // 화면은 명령만 보내고(세션), 화면 사이 이동은 여기서만 해요 (아키텍처 0001).
 import * as Phaser from "phaser";
-import type { Run } from "../core/run";
 import { hasGuide } from "../core/garden";
 import { isBranching } from "../core/growth";
 import type { GameSession } from "../session/game";
@@ -22,6 +21,9 @@ import { DEMO_END_SCENE, type DemoEndSceneData } from "./demoEnd/DemoEndScene";
 import { homeVM } from "./home/fromGame";
 import { HOME_SCENE, type HomeSceneData } from "./home/HomeScene";
 import { MAP_SCENE, type MapSceneData } from "./map/MapScene";
+import { NOTICE_SCENE, type NoticeSceneData } from "./notice/NoticeScene";
+import { NoticeQueue } from "./notice/queue";
+import { recoveryNotice, saveFailedNotice, type NoticeVM } from "./notice/viewmodel";
 import { RUN_MENU_KEY, SETTINGS_KEY } from "./menu/hooks";
 import { MENU_SCENE, type MenuSceneData } from "./menu/MenuScene";
 import { GLOSSARY_SCENE, type GlossarySceneData } from "./menu/GlossaryScene";
@@ -30,7 +32,6 @@ import { departVM } from "./depart/fromGarden";
 import { DEPART_SCENE, type DepartSceneData } from "./depart/DepartScene";
 import { joinVM } from "./join/fromGarden";
 import { JOIN_SCENE, type JoinSceneData } from "./join/JoinScene";
-import { LEGACY, LEGACY_FLOW, type LegacyFlow } from "./placeholder";
 import { REST_SCENE, type RestSceneData } from "./rest/RestScene";
 import { RESULT_SCENE, type ResultSceneData } from "./result/ResultScene";
 import { RUN_END_SCENE, type RunEndSceneData } from "./runEnd/RunEndScene";
@@ -38,6 +39,9 @@ import { SHOP_SCENE, type ShopSceneData } from "./shop/ShopScene";
 import { gardenSource, runSource } from "./spirits/roster";
 import { SPIRITS_SCENE, type SpiritsSceneData } from "./spirits/SpiritsScene";
 import { VEIL_SCENE, VeilScene } from "./veil";
+
+/** registry에서 게임 흐름을 꺼내는 키 (자동 점검이 지도 클릭 없이 칸에 들어갈 때 써요) */
+export const GAME_FLOW = "gameFlow";
 
 const SCENE_PENDING = Phaser.Scenes.PENDING;
 const SCENE_SHUTDOWN = Phaser.Scenes.SHUTDOWN;
@@ -55,19 +59,16 @@ export interface FlowOptions {
   demo?: boolean;
 }
 
-export class GameFlow implements LegacyFlow {
+export class GameFlow {
   /** 지금 화면이 그리는 판. 판이 닫혀도 결과를 그리는 동안은 남아요 */
   private current?: RunSession;
+  /** 저장 복구 · 저장 실패 알림 창 (0178) */
+  private notices = new NoticeQueue((vm) => this.openNotice(vm));
 
   constructor(private game: Phaser.Game, private session: GameSession, private opts: FlowOptions = {}) {
-    game.registry.set(LEGACY_FLOW, this);
+    game.registry.set(GAME_FLOW, this);
     game.registry.set(RUN_MENU_KEY, (scene: Phaser.Scene) => this.menu(scene));
     if (opts.settings) game.registry.set(SETTINGS_KEY, opts.settings);
-  }
-
-  get run(): Run {
-    if (!this.current) throw new Error("진행 중인 판이 없어요");
-    return this.current.run;
   }
 
   /** 게임을 켰을 때 */
@@ -76,6 +77,40 @@ export class GameFlow implements LegacyFlow {
     // 고르지 않고 껐던 깃들기는 켜자마자 골라요 (0076 9)
     else if (this.session.joinPending) this.join();
     else this.home();
+    // 켤 때 저장을 복구했으면 첫 화면 위에 한 번 알려요. 저장 실패는 그 뒤로 실패할 때마다 (0178)
+    const recovered = recoveryNotice(this.session.recovery);
+    if (recovered) this.notices.push(recovered);
+    this.session.onSaveError(() => this.notices.push(saveFailedNotice()));
+  }
+
+  /** 알림 창: 맨 위 화면을 멈춰 두고 그 위에 띄워요. 화면이 아직 안 떴으면 뜬 뒤에 (0178) */
+  private openNotice(vm: NoticeVM) {
+    const scenes = this.game.scene;
+    const top = () => scenes.getScenes(true).filter((s) => s.sys.settings.key !== VEIL_SCENE && s.sys.settings.key !== NOTICE_SCENE).pop();
+    // 화면 전환 막이 걷힌 뒤에 띄워요: 막이 기다리는 화면을 멈추면 막이 그대로 남아요
+    const ready = () => !(scenes.getScene(VEIL_SCENE) as VeilScene | null)?.busy && !!top();
+    const open = () => {
+      const under = top();
+      under?.scene.pause();
+      const data: NoticeSceneData = {
+        vm,
+        onAction: (id) => {
+          scenes.stop(NOTICE_SCENE);
+          if (under?.scene.isPaused()) under.scene.resume();
+          this.notices.close();
+          if (id === "retry") this.session.retrySave();
+        },
+      };
+      scenes.start(NOTICE_SCENE, data);
+      scenes.bringToTop(NOTICE_SCENE);
+    };
+    if (ready()) return open();
+    const wait = () => {
+      if (!ready()) return;
+      this.game.events.off(Phaser.Core.Events.POST_STEP, wait);
+      open();
+    };
+    this.game.events.on(Phaser.Core.Events.POST_STEP, wait);
   }
 
   home() {
@@ -370,8 +405,8 @@ export class GameFlow implements LegacyFlow {
     const scenes = this.game.scene;
     const open = () => scenes.getScenes(false).filter((s) => {
       const { key: k, status } = s.sys.settings;
-      // 막 만들어지는 중(불러오기·create)인 장면도 닫아요
-      return k !== VEIL_SCENE && status > SCENE_PENDING && status < SCENE_SHUTDOWN;
+      // 막 만들어지는 중(불러오기·create)인 장면도 닫아요. 알림 창은 버튼으로만 닫혀요
+      return k !== VEIL_SCENE && k !== NOTICE_SCENE && status > SCENE_PENDING && status < SCENE_SHUTDOWN;
     });
     const swap = () => {
       for (const s of open()) if (s.sys.settings.key !== key) scenes.stop(s.sys.settings.key);

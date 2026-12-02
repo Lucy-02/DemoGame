@@ -8,7 +8,6 @@ import type { SettingsSession } from "../session/settings";
 import { defaultSettings } from "../session/settings";
 import { installAudio } from "./audio";
 import { GameFlow } from "./flow";
-import { LEGACY_SCENES, waitForLegacyFonts } from "./placeholder";
 import { BATTLE_SCENE, BattleScene } from "./battle/BattleScene";
 import { FIXTURES } from "./battle/fixtures";
 import { FRAME } from "./battle/layout";
@@ -23,6 +22,7 @@ import { RUN_END_SCENE, RunEndScene, type RunEndSceneData } from "./runEnd/RunEn
 import { SHOP_SCENE, ShopScene, type ShopSceneData } from "./shop/ShopScene";
 import { DECK_SCENE, DeckScene, type DeckSceneData } from "./deck/DeckScene";
 import { MAP_SCENE, MapScene, type MapSceneData } from "./map/MapScene";
+import { NOTICE_SCENE, NoticeScene, type NoticeSceneData } from "./notice/NoticeScene";
 import { SETTINGS_KEY } from "./menu/hooks";
 import { MENU_SCENE, MenuScene, type MenuSceneData } from "./menu/MenuScene";
 import { GLOSSARY_SCENE, GlossaryScene, type GlossarySceneData } from "./menu/GlossaryScene";
@@ -37,7 +37,7 @@ import { VEIL_SCENE, VeilScene } from "./veil";
 
 export interface GameOptions {
   /** 고정 장면으로 띄울 화면. spirits = 정령 관리, result = 전투 결과, shop = 상점. 없으면 저장에 이어진 게임 */
-  screen?: "battle" | "spirits" | "result" | "shop" | "home" | "rest" | "event" | "runEnd" | "demoEnd" | "deck" | "map" | "join" | "depart" | "menu" | "settings" | "glossary";
+  screen?: "battle" | "spirits" | "result" | "shop" | "home" | "rest" | "event" | "runEnd" | "demoEnd" | "deck" | "map" | "join" | "depart" | "menu" | "settings" | "glossary" | "notice";
   /** 저장에 이어진 게임의 세션 (screen이 없을 때) */
   session?: GameSession;
   /** 시험 판: 메인 화면 없이 바로 떠나요 (?screen=legacy) */
@@ -73,7 +73,7 @@ export interface GameOptions {
 
 export async function startGame(parent: string, opts: GameOptions = {}): Promise<Phaser.Game> {
   const live = !opts.screen && opts.session;
-  await Promise.all([loadFonts(), live ? waitForLegacyFonts() : undefined]);
+  await loadFonts();
   // 큰 모니터에서는 같은 화면을 배수만큼 촘촘히 그려요. 화면 좌표는 그대로 1280×800이에요 (style/resolution.ts)
   const res = pickResolution(FRAME, { w: window.screen.width, h: window.screen.height }, window.devicePixelRatio || 1, opts.res);
   installResolution(res, Phaser.Cameras.Scene2D.CameraManager);
@@ -107,10 +107,9 @@ export async function startGame(parent: string, opts: GameOptions = {}): Promise
           opts.settings.onChange((s) => audio?.setVolumes(s.volume));
         }
         if (live) {
-          for (const [key, scene] of [[HOME_SCENE, HomeScene], [BATTLE_SCENE, BattleScene], [SPIRITS_SCENE, SpiritsScene], [EVOLUTION_SCENE, EvolutionScene], [RESULT_SCENE, ResultScene], [SHOP_SCENE, ShopScene], [DECK_SCENE, DeckScene], [MAP_SCENE, MapScene], [REST_SCENE, RestScene], [EVENT_SCENE, EventScene], [RUN_END_SCENE, RunEndScene], [DEMO_END_SCENE, DemoEndScene], [JOIN_SCENE, JoinScene], [DEPART_SCENE, DepartScene], [MENU_SCENE, MenuScene], [SETTINGS_SCENE, SettingsScene], [GLOSSARY_SCENE, GlossaryScene]] as const) {
+          for (const [key, scene] of [[HOME_SCENE, HomeScene], [BATTLE_SCENE, BattleScene], [SPIRITS_SCENE, SpiritsScene], [EVOLUTION_SCENE, EvolutionScene], [RESULT_SCENE, ResultScene], [SHOP_SCENE, ShopScene], [DECK_SCENE, DeckScene], [MAP_SCENE, MapScene], [REST_SCENE, RestScene], [EVENT_SCENE, EventScene], [RUN_END_SCENE, RunEndScene], [DEMO_END_SCENE, DemoEndScene], [JOIN_SCENE, JoinScene], [DEPART_SCENE, DepartScene], [MENU_SCENE, MenuScene], [SETTINGS_SCENE, SettingsScene], [GLOSSARY_SCENE, GlossaryScene], [NOTICE_SCENE, NoticeScene]] as const) {
             game.scene.add(key, scene, false);
           }
-          for (const [key, scene] of LEGACY_SCENES) game.scene.add(key, scene, false);
           // 화면 전환 막: 맨 나중에 더해 늘 맨 위에 있어요 (0086)
           game.scene.add(VEIL_SCENE, VeilScene, true);
           new GameFlow(game, opts.session!, { trial: opts.trial, quit: opts.quit, version: opts.version, settings: opts.settings, demo: opts.demo }).start();
@@ -173,6 +172,14 @@ export async function startGame(parent: string, opts: GameOptions = {}): Promise
         if (opts.screen === "menu") {
           game.scene.add(BATTLE_SCENE, BattleScene, true, {});
           game.scene.add(MENU_SCENE, MenuScene, true, { hover: opts.hover, confirm: opts.scene === "confirm", onHome: () => {} } satisfies MenuSceneData);
+          return;
+        }
+        if (opts.screen === "notice") {
+          // 저장 복구 · 오류 알림 (0178): 켤 때 알림은 메인 화면 위, 저장 실패는 지도 위, 치명 오류는 홀로
+          const kind = opts.scene ?? "backup";
+          if (kind === "save") game.scene.add(MAP_SCENE, MapScene, true, { scene: "mid" } satisfies MapSceneData);
+          else if (kind !== "fatal") game.scene.add(HOME_SCENE, HomeScene, true, { scene: kind === "backup" ? "running" : "first" } satisfies HomeSceneData);
+          game.scene.add(NOTICE_SCENE, NoticeScene, true, { scene: kind } satisfies NoticeSceneData);
           return;
         }
         if (opts.screen === "glossary") {

@@ -8,6 +8,7 @@ import { defaultFront, toRunSpirit, type Garden } from "../core/garden";
 import { Rng } from "../core/rng";
 import type { Run, RunOptions } from "../core/run";
 import type { Element } from "../core/types";
+import { RunNotes, readRunLog, setRunNotes, type RunLogEntry } from "./playtest";
 
 /** 끝난 판 하나 (판 결과 화면, 0046). before = 떠날 때의 정원, after = 판을 닫은 뒤의 정원 */
 export interface RunRecord {
@@ -29,7 +30,7 @@ export interface SaveStore {
 }
 
 /**
- * 켤 때 저장을 못 읽어서 한 일 (P8-01). 플레이어에게 어떻게 보일지는 아직 안 정했어요(Lucy 확인).
+ * 켤 때 저장을 못 읽어서 한 일 (P8-01). 켤 때 가운데 창으로 한 번 알려요 (presentation/notice, 0178).
  * garden: backup = 직전 저장으로 되돌림, reset = 새 정원으로 시작. run: dropped = 진행 중이던 판을 버림.
  */
 export interface SaveRecovery {
@@ -39,24 +40,7 @@ export interface SaveRecovery {
 
 export const SAVE_KEYS = { garden: "garden", run: "run", runLog: "runlog" } as const;
 
-/**
- * 끝난 판 한 줄 (플레이테스트용 로컬 기록, docs/release/PLAYTEST.md). 이 기계의 저장 폴더에만 남고 어디로도 보내지 않아요.
- * 어느 막 · 어느 층에서 어떻게 끝났는지만 적어요.
- */
-export interface RunLogEntry {
-  /** 끝난 시각 (ISO) */
-  at: string;
-  seed: number;
-  party: string[];
-  /** 끝난 막과 층 (지도에 들어서기 전이면 0층) */
-  act: number;
-  floor: number;
-  /** 들어간 전투 칸 수 */
-  fights: number;
-  end: "victory" | "defeat" | "abandon";
-  /** 이 판이 가는 마지막 막 (데모는 2) */
-  lastAct: number;
-}
+export type { RunLogEntry } from "./playtest";
 
 /** 기록은 최근 이만큼만 남겨요 */
 const RUN_LOG_MAX = 200;
@@ -81,10 +65,16 @@ export class GameSession {
   /** 마지막으로 남긴 판 저장 (메인으로 나갔다 올 때 그 칸의 처음으로 되돌려요) */
   private runText?: string;
   private writes: Promise<void> = Promise.resolve();
+  /** 지금 판의 플레이테스트 기록 (판이 닫힐 때 한 줄로 남겨요) */
+  private notes?: RunNotes;
   /** 켤 때 저장을 복구했으면 무엇을 했는지 */
   recovery: SaveRecovery = {};
   /** 저장을 못 읽거나 못 썼을 때 알릴 곳 (오류 기록) */
   private report: (text: string) => void = () => {};
+  /** 저장을 못 썼을 때 부를 곳 (화면의 저장 실패 창, 0178) */
+  private saveErrorListeners: (() => void)[] = [];
+  /** 듣는 곳이 생기기 전에 저장을 못 쓴 적이 있나 (켤 때 다시 쓰기가 실패한 경우) */
+  private saveErrorPending = false;
 
   private constructor(
     readonly garden: GardenSession,
@@ -103,22 +93,43 @@ export class GameSession {
   static async load(store: SaveStore, newSeed: () => number = randomSeed, scope: GameScope = {}, report: (text: string) => void = () => {}): Promise<GameSession> {
     const recovery: SaveRecovery = {};
     const failed = (what: string, e: unknown) => report(`${what} ${e instanceof Error ? e.message : String(e)}`);
+    // 다른 프로그램이 파일을 잡고 있어 치우지 못해도 게임은 켜요
+    const setAside = async (key: string) => {
+      try {
+        if (store.setAside) await store.setAside(key);
+        else await store.remove(key);
+      } catch (e) {
+        failed("못 읽은 저장을 치우지 못했어요.", e);
+      }
+    };
+    const restoreBackup = async () => {
+      try {
+        const backup = await store.readBackup?.(SAVE_KEYS.garden);
+        return backup != null ? GardenSession.restore(backup) : undefined;
+      } catch (e) {
+        failed("정원 직전 저장도 못 읽었어요.", e);
+        return undefined;
+      }
+    };
     const gardenText = await store.read(SAVE_KEYS.garden);
     let garden: GardenSession | undefined;
-    if (gardenText) {
+    // 빈 파일("")도 깨진 저장이에요. 없는 것으로 보고 덮으면 직전 저장 자리까지 빈 파일이 들어가요
+    if (gardenText !== null) {
       try {
         garden = GardenSession.restore(gardenText);
       } catch (e) {
         failed("정원 저장을 못 읽었어요.", e);
-        try {
-          const backup = await store.readBackup?.(SAVE_KEYS.garden);
-          if (backup) garden = GardenSession.restore(backup);
-        } catch (e2) {
-          failed("정원 직전 저장도 못 읽었어요.", e2);
-        }
+        garden = await restoreBackup();
         recovery.garden = garden ? "backup" : "reset";
         // 다음 쓰기가 못 읽는 파일을 직전 저장 자리에 덮지 않게 먼저 치워요
-        await store.setAside?.(SAVE_KEYS.garden);
+        await setAside(SAVE_KEYS.garden);
+      }
+    } else {
+      // 정원은 없는데 직전 저장이 있으면 치운 뒤 다시 쓰기 전에 꺼진 거예요. 새 정원 대신 직전 저장으로 되돌려요
+      garden = await restoreBackup();
+      if (garden) {
+        recovery.garden = "backup";
+        report("정원 저장이 없어 직전 저장으로 되돌렸어요.");
       }
     }
     const rewrite = !garden || recovery.garden !== undefined;
@@ -128,7 +139,7 @@ export class GameSession {
     game.report = report;
     if (rewrite) game.write(SAVE_KEYS.garden, garden.snapshot());
     const runText = await store.read(SAVE_KEYS.run);
-    if (runText) {
+    if (runText !== null) {
       try {
         const run = RunSession.restore(JSON.parse(runText));
         // 새 정원으로 시작했거나 되돌린 정원에 없는 정령이 나간 판은 잇지 않아요
@@ -136,11 +147,11 @@ export class GameSession {
         if (recovery.garden === "reset" || !owned) throw new Error("정원과 맞지 않는 판이에요");
         game.attach(run);
         game.runText = runText;
+        game.track(new RunNotes(true));
       } catch (e) {
         failed("판 저장을 못 읽었어요.", e);
         recovery.run = "dropped";
-        if (store.setAside) await store.setAside(SAVE_KEYS.run);
-        else await store.remove(SAVE_KEYS.run);
+        await setAside(SAVE_KEYS.run);
       }
     }
     return game;
@@ -186,6 +197,7 @@ export class GameSession {
     }
     const run = RunSession.start(opts);
     this.attach(run);
+    if (!this.trialOpts) this.track(new RunNotes());
     this.saveRun();
     return run;
   }
@@ -230,6 +242,8 @@ export class GameSession {
    */
   finishBattle(outcome: BattleOutcome): BattleWin | undefined {
     const run = this.need();
+    const phase = run.phase;
+    if (phase.kind === "battle") this.notes?.battle(phase.enemies, outcome.won, outcome.stats);
     const win = run.finishBattle(outcome);
     if (win && !this.trialOpts) this.garden.dispatch({ kind: "grantBattle", tier: win.tier });
     if (run.phase.kind === "over") this.close(run);
@@ -264,10 +278,32 @@ export class GameSession {
     const victory = run.phase.kind === "over" && run.phase.victory;
     if (!this.trialOpts) this.garden.dispatch({ kind: "endRun", done: { party: run.run.spirits.map((s) => ({ id: s.id, personality: s.personality })), victory } });
     this._last = { run: run.run, victory, before, after: this.garden.state };
-    if (!this.trialOpts) this.logRun({ at: new Date().toISOString(), seed: run.run.opts.seed, party: run.party, act: run.run.act, floor: run.run.current?.floor ?? 0, fights: run.run.fights, end: victory ? "victory" : abandoned ? "abandon" : "defeat", lastAct: run.run.lastAct });
+    if (!this.trialOpts) this.logRun({ at: new Date().toISOString(), seed: run.run.opts.seed, party: run.party, act: run.run.act, floor: run.run.current?.floor ?? 0, fights: run.run.fights, end: victory ? "victory" : abandoned ? "abandon" : "defeat", lastAct: run.run.lastAct, ...this.notes?.entry() });
+    this.track(undefined);
     this._run = undefined;
     this.runText = undefined;
     if (this.store) this.queue(() => this.store!.remove(SAVE_KEYS.run));
+  }
+
+  /**
+   * 저장을 못 쓸 때마다 불러요 (0178: 같은 판에서 또 실패해도 다시 알려요). 듣기 전에 실패한 적이 있으면 바로 한 번 불러요.
+   * 돌려준 함수를 부르면 그만 들어요.
+   */
+  onSaveError(listener: () => void): () => void {
+    this.saveErrorListeners.push(listener);
+    if (this.saveErrorPending) {
+      this.saveErrorPending = false;
+      listener();
+    }
+    return () => {
+      this.saveErrorListeners = this.saveErrorListeners.filter((l) => l !== listener);
+    };
+  }
+
+  /** 다시 저장: 지금 정원과 마지막 판 저장을 한 번 더 써요. 또 실패하면 onSaveError가 다시 불려요 */
+  retrySave() {
+    this.write(SAVE_KEYS.garden, this.garden.snapshot());
+    if (this._run && this.runText) this.write(SAVE_KEYS.run, this.runText);
   }
 
   /** 기다리는 저장이 모두 끝나면 풀려요 (시험·종료 전) */
@@ -278,6 +314,11 @@ export class GameSession {
   private need(): RunSession {
     if (!this._run) throw new Error("진행 중인 판이 없어요");
     return this._run;
+  }
+
+  private track(notes: RunNotes | undefined) {
+    this.notes = notes;
+    setRunNotes(notes);
   }
 
   private attach(run: RunSession) {
@@ -297,18 +338,13 @@ export class GameSession {
     if (this.store) this.queue(() => this.store!.write(key, text));
   }
 
-  /** 끝난 판을 기록 끝에 덧붙여요. 기록이 깨져 있으면 새로 시작해요 */
+  /** 끝난 판을 기록 끝에 덧붙여요 (플레이테스트용, docs/release/PLAYTEST.md). 기록이 깨져 있으면 새로 시작해요 */
   private logRun(entry: RunLogEntry) {
     const store = this.store;
     if (!store) return;
     this.queue(async () => {
-      let log: RunLogEntry[] = [];
-      try {
-        const parsed: unknown = JSON.parse((await store.read(SAVE_KEYS.runLog)) ?? "[]");
-        if (Array.isArray(parsed)) log = parsed as RunLogEntry[];
-      } catch {
-        // 깨진 기록은 버려요
-      }
+      // 깨진 기록은 버리고, 옛 줄(v1)은 그대로 둬요
+      const log = readRunLog(await store.read(SAVE_KEYS.runLog));
       await store.write(SAVE_KEYS.runLog, JSON.stringify([...log, entry].slice(-RUN_LOG_MAX)));
     });
   }
@@ -318,6 +354,8 @@ export class GameSession {
     this.writes = this.writes.then(job).catch((e) => {
       console.error("저장 실패", e);
       this.report(`저장에 실패했어요. ${e instanceof Error ? e.message : String(e)}`);
+      if (this.saveErrorListeners.length) for (const l of [...this.saveErrorListeners]) l();
+      else this.saveErrorPending = true;
     });
   }
 }

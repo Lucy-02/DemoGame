@@ -54,7 +54,7 @@ export function createFileStorage(dir: string): FileStorage {
     readBackup: (key) => readOrNull(side(key, "bak")),
     async setAside(key) {
       try {
-        await rename(file(key), side(key, "broken"));
+        await renameSteady(file(key), side(key, "broken"));
       } catch (e) {
         if (!isMissing(e)) throw e;
       }

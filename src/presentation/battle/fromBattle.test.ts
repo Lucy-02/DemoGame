@@ -319,6 +319,30 @@ describe("놓은 카드 되돌리기 (0127)", () => {
     }
     expect(undone).toBeGreaterThan(ENCOUNTERS.length);
   });
+
+  it("순서표의 아군 토큰 순서는 실제 재생 순서와 같아요: 같은 시각에 끝나면 놓은 순서 (0173)", () => {
+    const bad: string[] = [];
+    let ties = 0;
+    for (const enc of ENCOUNTERS) {
+      const b = new BattleSession(run(), enc.enemies).battle;
+      for (let turn = 1; turn <= 6 && b.result === "ongoing"; turn++) {
+        placeAll(b, turn);
+        const shown = (battleVM(b).order.bundles ?? []).flat().map((t) => b.planned[Number(String(t.key).split(":p")[1])]);
+        const ends = b.planned.map((p) => p.end);
+        if (new Set(ends).size < ends.length) ties++;
+        const played: Planned[] = [];
+        const resolve = b["resolvePlanned"].bind(b);
+        b["resolvePlanned"] = (p) => (played.push(p), resolve(p));
+        const planned = [...b.planned];
+        playTurn(b);
+        b["resolvePlanned"] = resolve;
+        const n = (list: Planned[]) => list.map((p) => planned.indexOf(p)).join(",");
+        if (n(played) !== n(shown.slice(0, played.length))) bad.push(`${enc.id} ${turn}턴: 순서표 ${n(shown)}, 재생 ${n(played)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+    expect(ties).toBeGreaterThan(0);
+  });
 });
 
 describe("2막 규칙 표시 (0096)", () => {

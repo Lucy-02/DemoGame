@@ -13,7 +13,7 @@ import { loadIcon } from "../style/icons";
 import { COPY } from "./copy";
 import { DEFAULT_DECK, deckRun } from "./fixtures";
 import { deckVM } from "./fromRun";
-import { DECK_VIEW as D } from "./layout";
+import { DECK_VIEW as D, clampScroll, deckCardAt, deckFrame } from "./layout";
 import type { DeckVM } from "./viewmodel";
 
 const P = tokens.provisional.palette;
@@ -59,17 +59,8 @@ export class DeckScene extends Phaser.Scene {
 
   create() {
     const { rows } = this.vm;
-    const step = D.card.w + D.cardGap;
-    const cols = Math.max(D.minCols, Math.min(D.per, Math.max(...rows.map((r) => r.cards.length))));
-    const innerW = cols * D.card.w + (cols - 1) * D.cardGap;
-    const lines = (n: number) => Math.max(1, Math.ceil(n / D.per));
-    const rowH = (n: number) => D.head.h + D.head.below + lines(n) * D.card.h + (lines(n) - 1) * D.cardGap;
-    const contentH = rows.reduce((a, r) => a + rowH(r.cards.length), 0) + (rows.length - 1) * D.rowGap;
-    const viewH = Math.min(contentH, D.frame.h - 2 * D.screenGap - 2 * D.pad);
-    const win = { w: innerW + 2 * D.pad, h: viewH + 2 * D.pad, x: 0, y: 0 };
-    win.x = Math.round((D.frame.w - win.w) / 2);
-    win.y = Math.round((D.frame.h - win.h) / 2);
-    const x0 = win.x + D.pad, y0 = win.y + D.pad;
+    const f = deckFrame(rows.map((r) => r.cards.length));
+    const { innerW, viewH, win, x0, y0 } = f;
 
     // 창 밖을 누르면 닫혀요
     this.add.zone(0, 0, D.frame.w, D.frame.h).setOrigin(0, 0).setInteractive().on("pointerup", () => this.close());
@@ -78,16 +69,16 @@ export class DeckScene extends Phaser.Scene {
     const chrome = [...this.children.list];
 
     // 내용: 창 안쪽 영역만 비추는 카메라로 그려서 넘치면 잘리고, 스크롤은 그 카메라가 움직여요
-    const max = contentH - viewH;
-    let scroll = Math.max(0, Math.min(max, this.startScroll));
+    const max = f.maxScroll;
+    let scroll = clampScroll(max, this.startScroll);
     const cam = this.cameras.add(x0, y0, innerW, viewH).setScroll(x0, y0 + scroll);
     let tip: Phaser.GameObjects.Container | undefined;
     const hideTip = () => {
       tip?.destroy();
       tip = undefined;
     };
-    let y = y0;
     rows.forEach((r, i) => {
+      const y = f.rowTops[i];
       const H = D.head;
       const head: Node = {
         t: "row", align: "center", gap: H.gap, h: H.h,
@@ -107,9 +98,8 @@ export class DeckScene extends Phaser.Scene {
         };
         render(this, close, x0 + innerW - size(close).w, y);
       }
-      const top = y + H.h + H.below;
       r.cards.forEach((c, j) => {
-        const cx = x0 + (j % D.per) * step, cy = top + Math.floor(j / D.per) * (D.card.h + D.cardGap);
+        const { x: cx, y: cy } = deckCardAt(f, i, j);
         const card = cardWithFace(this, c, r);
         const view = createHandCard(this, card, cx, cy, { showUpgraded: true });
         this.add.zone(cx, cy, D.card.w, D.card.h).setOrigin(0, 0).setInteractive()
@@ -128,7 +118,6 @@ export class DeckScene extends Phaser.Scene {
             hideTip();
           });
       });
-      y += rowH(r.cards.length) + D.rowGap;
     });
     const content = this.children.list.filter((o) => !chrome.includes(o));
     this.cameras.main.ignore(content);
@@ -136,7 +125,7 @@ export class DeckScene extends Phaser.Scene {
     this.cameras.add(0, 0, D.frame.w, D.frame.h).ignore([...chrome, ...content]);
 
     this.input.on("wheel", (_p: unknown, _o: unknown, _dx: number, dy: number) => {
-      scroll = Math.max(0, Math.min(max, scroll + dy * D.wheel));
+      scroll = clampScroll(max, scroll + dy * D.wheel);
       cam.setScroll(x0, y0 + scroll);
       hideTip();
     });

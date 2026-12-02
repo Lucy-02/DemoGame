@@ -55,6 +55,26 @@ export function playbackFrames(before: BattleVM, cast: PlaybackCast, events: rea
     }
     cur.order.slots.forEach((s, i) => { s.n = i + 1; });
   };
+  /**
+   * 같은 턴 안에서 늦춰진 적 행동 (0077 5번): 시각을 미루고 표를 시각 순서로 다시 나눠요.
+   * 자리가 바뀐 카드 토큰은 장면이 바뀔 때 적 토큰 위를 지나 미끄러져요. 띠가 있는 표 · 시각을 모르는 표는 그대로 둬요
+   */
+  const delayIn = (uid: number, d: number) => {
+    const s = slotsOf(uid)[0];
+    const o = cur.order;
+    const all = (o.bundles ?? []).flat();
+    if (!s || s.at === undefined || o.bands?.length || !o.bundles || all.some((t) => t.end === undefined) || o.slots.some((x) => x.at === undefined)) return;
+    s.at += d;
+    o.slots = [...o.slots].sort((x, y) => x.at! - y.at!);
+    o.slots.forEach((x, i) => { x.n = i + 1; });
+    // 묶음 칸 k = 앞 적 행동 뒤부터 k번째 적 행동까지에 끝나는 카드 (fromBattle bundle과 같은 규칙)
+    const cells: AllyTokenVM[][] = [...o.slots.map(() => []), []];
+    for (const t of all) {
+      const k = o.slots.findIndex((x) => t.end! <= x.at!);
+      cells[k < 0 ? o.slots.length : k].push(t);
+    }
+    o.bundles = cells;
+  };
   const unit = (ref: Ref) => (ref.side === "s" ? cur.allies[cast.allies.indexOf(ref.id)] : cur.enemies[cast.enemies.indexOf(ref.uid)]);
   const tokens = (): AllyTokenVM[] => (cur.order.bundles ?? []).flat();
   const refOf = (ref: Ref): UnitRef | undefined => {
@@ -108,6 +128,7 @@ export function playbackFrames(before: BattleVM, cast: PlaybackCast, events: rea
       }
       case "delay":
         if (ev.nextTurn) drop(slotsOf(ev.uid).slice(0, 1));
+        else delayIn(ev.uid, ev.ms);
         break;
       case "enemyDead":
         drop(slotsOf(ev.uid));

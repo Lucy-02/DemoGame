@@ -5,16 +5,14 @@
 // 둘 다 할 것이 없을 때(모두 HP가 가득하고 강화할 카드도 없음)만 떠나기가 보여요.
 import { MOVE, crossPaint, reducedMotion } from "../style/motion";
 import * as Phaser from "phaser";
-import { upgradedId } from "../../core/data";
 import type { RestSession } from "../../session/rest";
 import { preloadHandCard } from "../card/HandCard";
 import { drawBackdrop } from "../run/backdrop";
-import { CHOICE_ICONS, choiceUnderPointer, type ChoiceVM } from "../run/choices";
+import { CHOICE_ICONS, choiceUnderPointer } from "../run/choices";
 import { COPY as RUN_COPY } from "../run/copy";
 import { DECK_PICK_ICONS, drawDeckPick, drawQuietButton } from "../run/deckPick";
-import { cardVM, deckCardVM, lane } from "../run/fromCore";
+import { lane } from "../run/fromCore";
 import { RUN_TOP_ICONS, drawRunTop } from "../run/topbar";
-import { outcomeFx } from "../run/outcomes";
 import { drawStoryPanel } from "../run/panel";
 import { drawSlimParty } from "../run/slimLane";
 import type { DeckCardVM, LaneVM } from "../run/viewmodel";
@@ -24,6 +22,7 @@ import { loadIcon } from "../style/icons";
 import { audioOf } from "../audio";
 import { COPY } from "./copy";
 import { restSession } from "./fixtures";
+import { REST_PICK, restChoices, restRows } from "./fromSession";
 
 export const REST_SCENE = "rest";
 
@@ -40,7 +39,7 @@ export interface RestSceneData {
 }
 
 /** 선택지 판 순서 */
-const Pick = { Rest: 0, Upgrade: 1 } as const;
+const Pick = REST_PICK;
 
 export class RestScene extends Phaser.Scene {
   private session!: RestSession;
@@ -116,13 +115,8 @@ export class RestScene extends Phaser.Scene {
     return this.session.run.spirits.map((rs) => lane(rs));
   }
 
-  /** 정령마다 그 정령의 덱. 강화할 수 있는 카드는 강화한 모습을 함께 */
   private rows(): Record<string, DeckCardVM[]> {
-    const run = this.session.run;
-    return Object.fromEntries(run.spirits.map((rs) => [rs.id, run.deck.filter((c) => c.owner === rs.id).map((c): DeckCardVM => ({
-      uid: c.uid, card: deckCardVM(c),
-      after: run.canUpgrade(c.uid) ? cardVM(upgradedId(c.cardId), c.owner) : undefined,
-    }))]));
+    return restRows(this.session.run);
   }
 
   /** 한 번만 떠나요. 머무는 동안 떠나기가 또 불려도(두 번 누름) 세션은 이미 넘어가 있어요 */
@@ -167,10 +161,7 @@ export class RestScene extends Phaser.Scene {
     const lanes = this.lanes();
     drawRunTop(this, s.run.gold, {}, this.onDeck);
     drawSlimParty(this, lanes, (l) => (lit && heal[l.id] ? { hpTo: Math.min(l.maxHp, l.hp + heal[l.id]), hot: true } : {}));
-    const items: ChoiceVM[] = [
-      { label: COPY.rest, faces: lanes.filter((l) => heal[l.id]).map((l) => ({ face: l.face, from: l.hp, to: Math.min(l.maxHp, l.hp + heal[l.id]) })), fx: [], enabled: s.canRest() },
-      { label: COPY.upgrade, fx: [outcomeFx({ type: "upgradeCard" })!], enabled: s.canUpgrade() },
-    ];
+    const items = restChoices(s, lanes);
     drawStoryPanel(this, {
       items, hot: this.hover,
       on: {

@@ -1,0 +1,4 @@
+[
+  {"at":"2026-11-29T09:40:00.000Z","seed":7001,"party":["mist_cat"],"act":1,"floor":5,"fights":4,"end":"defeat","lastAct":2},
+  {"at":"2026-11-29T10:05:00.000Z","seed":7002,"party":["mist_cat","fire_fox"],"act":2,"floor":7,"fights":9,"end":"victory","lastAct":2}
+]

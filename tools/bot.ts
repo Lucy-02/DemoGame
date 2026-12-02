@@ -5,6 +5,7 @@ import type { Battle, BCard } from "../src/core/battle";
 import { C, cardDef } from "../src/core/data";
 import type { Rng } from "../src/core/rng";
 import { readyMult } from "../src/core/battle/statuses";
+import { statusN } from "../src/core/battle/state";
 import { scale } from "../src/core/stats";
 import type { CardOp } from "../src/core/types";
 
@@ -13,7 +14,20 @@ type Spirit = ReturnType<Battle["aliveSpirits"]>[number];
 type Target = { side: "e"; uid: number } | { side: "s"; id: string } | undefined;
 
 /** 값을 매길 때 쓰는 무게. 피해 1 = 1점이 기준이에요. */
-const W = { block: 1.3, burn: 0.9, chill: 1, draw: 3, kill: 5, breakCharge: 1.2, hide: 0.5, setup: 4, small: 2  };
+const W = { block: 1.3, burn: 0.9, chill: 1, draw: 3, kill: 5, breakCharge: 1.2, hide: 0.5, setup: 4, small: 2, star: 2.5, freeze: 0.8, hold: 3 };
+
+/** 이 정령이 손에 든 피해 카드 수 (별빛 · 별 겨누기를 받을 정령 고르기) */
+const hitsInHand = (b: Battle, id: string) => b.hand.filter((c) => c.owner === id && cardDef(c.cardId).effects.some((o) => o.op === "damage")).length;
+
+/** 이 적이 시각 at 뒤에 이번 턴 입힐 피해 (빙결로 밀 수 있는 몫) */
+function threatAfter(b: Battle, e: Enemy, at: number): number {
+  let v = 0;
+  for (const q of b.moveQueue(e)) {
+    if (q.at < at) continue;
+    for (const a of q.move.actions) if (a.type === "attack" || a.type === "attackRamp") v += b.enemyDmgPreview(e, a.dmg + (a.type === "attackRamp" ? e.ramp * a.step : 0)) * (a.hits ?? 1);
+  }
+  return v;
+}
 
 interface Plan {
   /** 이번 턴 적 공격이 아군마다 입힐 피해 (막기 전) */
@@ -74,8 +88,14 @@ function scoreCard(b: Battle, c: BCard, plan: Plan, enemy?: Enemy, ally?: Spirit
         case "damage": {
           // 받아칠 기회가 있으면 이 정령의 다음 카드가 세져요
           const ready = owner.playedThisTurn === 0 && (owner.status.ready?.n ?? 0) > 0 ? readyMult(owner.status.ready!.strength) : 1;
-          const per = scale(op.value, power) * (op.hits ?? 1) * ready;
+          // 별빛 · 별 겨누기를 지닌 정령의 타격은 별을 새겨요
+          const marks = Math.min(op.hits ?? 1, statusN(owner, "starlight")) + statusN(owner, "starAim");
+          score += marks * W.star;
           for (const e of def.target === "enemy" || def.target === "allEnemies" ? enemies : enemies.slice(0, 1)) {
+            // 별 하나마다 늘거나(perStar) 별 수만큼 치는(hitsPerStar) 카드는 대상의 별을 세요
+            const stars = statusN(e, "star");
+            const hits = op.hitsPerStar ? stars : (op.hits ?? 1);
+            const per = scale(op.value + c.grow + (op.perStar ?? 0) * stars, power) * hits * ready;
             const left = e.hp + e.block - (plan.dealt.get(e.uid) ?? 0);
             if (left <= 0) continue;
             const v = Math.min(per, left) * (b.inOpening(e, end) ? (C.opening_mult as number) : 1);
@@ -87,9 +107,36 @@ function scoreCard(b: Battle, c: BCard, plan: Plan, enemy?: Enemy, ally?: Spirit
         case "burn":
           score += scale(op.value, focus) * W.burn * Math.max(1, enemies.length);
           break;
-        case "chill":
-          score += scale(op.value, focus) * W.chill + (enemy && (plan.threat.get(enemy.uid) ?? 0) > 0 ? W.small : 0);
+        case "chill": {
+          // 문턱을 채우면 빙결: 남은 행동을 늦춰요. 못 채우면 문턱까지 다가간 몫만
+          const v = scale(op.value, focus);
+          for (const e of enemies) {
+            const th = b.chillThreshold(e), now = statusN(e, "chill");
+            const later = threatAfter(b, e, end);
+            score += now + v >= th ? v * W.chill + later * W.freeze : v * W.chill * 0.5 + (later * W.freeze * v) / th / 2;
+          }
           break;
+        }
+        case "starlight": {
+          const who = def.target === "allAllies" ? b.aliveSpirits() : [ally ?? owner];
+          for (const s of who) score += Math.min(op.hits ?? 1, hitsInHand(b, s.id) + 1) * W.star;
+          break;
+        }
+        case "starAim":
+          score += (hitsInHand(b, (ally ?? owner).id) > 0 ? op.value : 0) * W.star;
+          break;
+        case "star":
+          score += op.value * W.star;
+          break;
+        case "hold":
+          score += op.value * W.hold;
+          break;
+        case "blockHeldOwners": {
+          if (!inTime) break;
+          const gain = scale(op.value, guard);
+          for (const s of b.aliveSpirits()) if (b.holdsHeldCard(s)) score += Math.min(gain, unblocked(plan, s)) * W.block;
+          break;
+        }
         case "block": case "wall": {
           if (!inTime) break;
           const gain = scale(op.value, guard);
@@ -118,7 +165,7 @@ function scoreCard(b: Battle, c: BCard, plan: Plan, enemy?: Enemy, ally?: Spirit
           score += Math.min(scale(op.value, focus), s.maxHp - s.hp);
           break;
         }
-        case "starlight": case "aura": case "empower": case "hitBonus": case "vulnerable":
+        case "aura": case "empower": case "hitBonus": case "vulnerable":
           score += W.setup;
           break;
         case "weak":

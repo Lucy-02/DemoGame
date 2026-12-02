@@ -39,7 +39,7 @@ describe("판 안 성장 (0157)", () => {
   it("성체는 레벨과 열린 갈래, 각성체는 레벨과 자람 조건이 모두 돼야 키울 수 있어요", () => {
     expect(canEvolve(fox())?.ok).toBe(false);
     const lv4 = fox(L[3]);
-    expect(canEvolve(lv4)).toMatchObject({ level: true, open: false, ok: false });
+    expect(canEvolve(fox(L[2]))).toMatchObject({ level: false, open: false, ok: false });
     const got = branchCards("fire_fox", "burst");
     expect(canEvolve(lv4, got)).toMatchObject({ ok: true, evo: { to: "adult", branch: "burst" } });
     // 갈래 고르기는 갈래 없이 키울 수 없고, 잠긴 갈래로도 못 키워요
@@ -69,6 +69,16 @@ describe("판 안 성장 (0157)", () => {
     expect(branchProgress(spread, got)).toEqual({ have: need, need });
     expect(evolveChoices(lv4, got).map((c) => c.ok)).toEqual([false, true]);
     expect(evolve(lv4, got, "spread").branch).toBe("spread");
+  });
+
+  it("레벨에 닿았는데 열린 갈래가 없으면 모든 갈래가 열려요 (0176)", () => {
+    const lv3 = fox(L[2]), lv4 = fox(L[3]);
+    expect(evolveChoices(lv3).map((c) => c.open)).toEqual([false, false]);
+    expect(evolveChoices(lv4).map((c) => c.ok)).toEqual([true, true]);
+    expect(evolve(lv4, [], "burst")).toMatchObject({ stage: "adult", branch: "burst" });
+    expect(evolve(lv4, [], "spread")).toMatchObject({ stage: "adult", branch: "spread" });
+    // 갈래 고르기는 여전히 갈래를 골라야 해요
+    expect(evolve(lv4)).toBe(lv4);
   });
 
   it("해금 키: 그 판의 레벨 · 단계, 첫 보스만 정원에서", () => {
@@ -116,22 +126,23 @@ describe("판 (0157)", () => {
 
   it("판 안에서 키워요: 받은 갈래 카드로 갈래가 열리고, 고르면 성체 카드가 열려요", () => {
     const run = new Run({ ...opts, party: PARTY });
-    while (run.spirit("fire_fox").level < 4) run.grantBattle("boss");
+    while (run.spirit("fire_fox").level < 3) run.grantBattle("normal");
+    for (const id of branchCards("fire_fox", "burst")) run.addCard(id, "fire_fox");
     expect(run.evolvable()).toEqual([]);
     expect(run.evolve("fire_fox", "burst")).toBe(false);
-    for (const id of branchCards("fire_fox", "burst")) run.addCard(id, "fire_fox");
-    expect(run.evolvable()).toEqual(["fire_fox"]);
+    while (run.spirit("fire_fox").level < 4) run.grantBattle("normal");
+    expect(run.evolvable()).toContain("fire_fox");
     expect(run.evolveChoices("fire_fox").map((c) => c.ok)).toEqual([true, false]);
     const before = run.spirit("fire_fox");
     expect(run.evolve("fire_fox", "burst")).toBe(true);
     const fox = run.spirit("fire_fox");
     expect(fox).toMatchObject({ stage: "adult", branch: "burst" });
     expect(fox.hp - before.hp).toBe(maxHpOf(fox) - maxHpOf(before));
-    expect(run.evolvable()).toEqual([]);
+    expect(run.evolvable()).not.toContain("fire_fox");
     expect(run.isUnlocked(CARDS.find((c) => c.unlock === "fire_fox_adult" && c.branch === "burst")!)).toBe(true);
     // 성체가 되면 자람 조건이 쌓이고, 레벨과 조건이 되면 각성체로
     while (run.spirit("fire_fox").level < 6) run.grantBattle("boss", { fire_fox: { dealt: 100 } });
-    expect(run.evolvable()).toEqual(["fire_fox"]);
+    expect(run.evolvable()).toContain("fire_fox");
     expect(run.evolve("fire_fox")).toBe(true);
     expect(run.spirit("fire_fox").stage).toBe("awakened");
     // 저장했다 읽어도 자란 그대로예요

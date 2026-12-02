@@ -87,9 +87,10 @@ describe("정령 관리 화면 데이터", () => {
 
   it("판 안은 그 판에서 자란 모습이에요: 받은 카드로 갈래 조건을 세요", () => {
     const run = new Run({ seed: 1, frontId: "fire_fox", party: ["fire_fox", "mist_cat"], adult: false, unlockAll: false });
-    while (run.spirit("fire_fox").level < 4) run.grantBattle("boss");
-    expect(spiritsVM(runRoster(run), "fire_fox").roster[0]).toMatchObject({ chip: "유체 Lv 4", ring: { kind: "progress" }, todo: 0 });
+    while (run.spirit("fire_fox").level < 3) run.grantBattle("normal");
+    expect(spiritsVM(runRoster(run), "fire_fox").roster[0]).toMatchObject({ chip: "유체 Lv 3", ring: { kind: "progress" }, todo: 0 });
     run.addCard("kindling", "fire_fox");
+    while (run.spirit("fire_fox").level < 4) run.grantBattle("normal");
     const vm = spiritsVM(runRoster(run), "fire_fox");
     expect(vm.roster[0]).toMatchObject({ ring: { kind: "ready" }, todo: 1 });
     expect(branchPickVM(runRoster(run), "fire_fox", "run")!.branches.map((b) => b.open)).toEqual([true, false]);

@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,6 +32,17 @@ describe("파일 저장소", () => {
     // 되돌린 것을 다시 써도 직전 판은 그대로예요
     await s.write("garden", "1");
     expect(await s.readBackup("garden")).toBe("1");
+  });
+
+  it("쓰다가 꺼져 임시 파일만 남았으면 저장 없음으로 읽고, 다음 쓰기가 임시 파일을 치운다", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "demogame-"));
+    await mkdir(join(dir, "saves"));
+    await writeFile(join(dir, "saves", "garden.json.tmp"), '{"vers');
+    const s = createFileStorage(join(dir, "saves"));
+    expect(await s.read("garden")).toBeNull();
+    expect(await s.readBackup("garden")).toBeNull();
+    await s.write("garden", "1");
+    expect((await readdir(join(dir, "saves"))).sort()).toEqual(["garden.json"]);
   });
 
   it("경로 조작 키를 거부한다", async () => {
