@@ -22,7 +22,7 @@
 ### 2-1. 안에 있는 문서 읽기
 순서대로 읽어요.
 1. `CLAUDE.md`, `design/concepts/LEDGER.md`, `design/concepts/LUCY_CRITERIA.md` (Lucy가 고르고 버린 것에서 뽑은 기준. 가장 중요해요)
-2. `docs/handoff/DECISIONS.md` 전체, 그리고 `docs/design-decisions/` 중 `0012`(성장·런 결과), `0026`~`0034`(필러·진화 나무·호칭·세계·성격), `0037`(진화 컷신), `0044`~`0047`, `0050`, `0051`
+2. `docs/handoff/DECISIONS.md`와 `docs/handoff/decisions/screens.md` 전체, 그리고 `docs/design-decisions/` 중 `0012`(성장·런 결과), `0026`~`0034`(필러·진화 나무·호칭·세계·성격), `0037`(진화 컷신), `0044`~`0047`, `0050`, `0051`
 3. `design/concepts/screen-flow.md` (10/29 전체 화면 목록·흐름 리서치. 그 뒤 결정으로 낡은 곳이 있어요: 재료·성격 다시 뽑기 삭제, 보상 구조 변경, 묶음 A·B)
 4. `docs/handoff/01_기획서_v0.2.md`, `03_화면별_정보·행동_목록_미검토.md`, `04_Lucy_결정_대기.md`
 5. `docs/design/01-vision.md`, `02-pillars.md`, `05-world.md`, `design/BRAND_BRIEF.md`, `design/DESIGN_SYSTEM.md`
