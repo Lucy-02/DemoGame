@@ -90,7 +90,7 @@ MVP 정령 3종: 불여우(불·공격), 유리 도롱뇽(불·수호), 안개 �
 목표: 전투가 끝날 때와 런이 끝날 때 보는 결과 창 묶음. 처음 정하는 "베이스 UI" 라운드예요. 화면 목록은 Claude Doc "유저 여정별 화면 목록 v2"(https://claude.ai/artifact/Mxggy6GuQRxWECoGu17xyJ).
 
 ## 먼저 읽을 것 (톤·디자인 시스템·서술투 노하우)
-1. `design/concepts/LEDGER.md` 전체 (확정 조각, 기각, 작업 가정) + `docs/handoff/DECISIONS.md`
+1. `design/concepts/LEDGER.md` 전체 (확정 조각, 기각, 작업 가정) + `docs/handoff/DECISIONS.md` + 시안 영역의 `docs/handoff/decisions/screens.md` · `art.md`
 2. 톤: `design/BRAND_BRIEF.md` (다정함·성장·애착, 슬라이더 2·2·2·2·3, 과한 장식 금지, 각성체만 우아·장엄)
 3. 시각 정본: `design/canon/spirit-r4v5/page.html`(정령 관리), `design/canon/battle-r5/page.html`(전투). 다크 "무채 유리 + 자두빛 강조 하나", Pretendard 단일 글꼴(`public/assets/fonts/Pretendard-Regular.woff2`, 0068. 정본 HTML에 남은 Orbit은 Pretendard로 읽기), 굵기 1종이라 위계는 크기·색. 임시 색 값은 `design/tokens/tokens.json`의 `provisional.palette`(floor #232120, wall #4a4743, ink #f3efe8, ink2 #cbc4ba, acc #7a4577, accHi #c99bc4, glass rgba(31,29,27,.76) …)
 4. 서술투: `design/canon/text/TEXT_RULES.md`. 결과 창은 목소리가 섞이는 화면이라 특히 지켜요: 제목·라벨·탭 = 명사구(마침표 없음), 버튼 = 명사구·`~기`, 기록 = 명사형(`승리`, `패배: 세 정령 모두 쓰러짐`), 안내·알림 = 해요체(`불여우가 성체로 자랐어요`), 남은 양 문장(`N 남았어요`)은 정산 자리에만, 숫자 규칙(`Lv 4`, `재료 3`, `19→15`, `24/32`), 효과문은 합니다체 틀

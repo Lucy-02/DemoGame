@@ -26,8 +26,18 @@ for (const n of [...byNumber.keys()].sort()) if (!indexed.has(n)) warnings.push(
 
 const SUMMARY = "docs/handoff/DECISIONS.md";
 const summary = readFileSync(SUMMARY, "utf8");
-const summaryLines = summary.trimEnd().split("\n").length;
-if (summaryLines > 70) warnings.push(`${SUMMARY}가 ${summaryLines}줄이에요(상한 70). 대체된 줄을 지우고 같은 주제를 합쳐요`);
+const summaryChars = [...summary].length;
+if (summaryChars > 7000) warnings.push(`${SUMMARY}가 ${summaryChars}자예요(상한 7,000). 디테일은 docs/handoff/decisions/로 내려요`);
+/** 링크는 보이는 글자만 세요 */
+const visible = (line: string) => [...line.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")].length;
+for (const [i, line] of summary.split("\n").entries())
+  if (visible(line) > 160) warnings.push(`${SUMMARY} ${i + 1}줄이 ${visible(line)}자예요(상한 160). 요약은 한 줄 한 문장, 디테일은 영역별 파일로`);
+const DETAIL = "docs/handoff/decisions";
+for (const f of readdirSync(DETAIL).filter((f) => f.endsWith(".md"))) {
+  const n = [...readFileSync(join(DETAIL, f), "utf8")].length;
+  if (n > 12000) warnings.push(`${DETAIL}/${f}가 ${n}자예요(상한 12,000). 대체된 내용을 지우거나 파일을 나눠요`);
+  if (!summary.includes(`decisions/${f}`)) warnings.push(`${SUMMARY}에 ${DETAIL}/${f} 링크가 없어요`);
+}
 const squashed = summary.match(/정리: \*\*(\d{4})까지 반영\*\*/)?.[1];
 const newest = [...byNumber.keys()].sort().at(-1);
 if (!squashed) warnings.push(`${SUMMARY} 맨 위에 "정리: **NNNN까지 반영**" 줄이 없어요`);
@@ -37,7 +47,7 @@ else if (newest && Number(newest) - Number(squashed) >= 10)
 const claude = readFileSync("CLAUDE.md", "utf8");
 const mustKeep = claude.match(/## 꼭 지킬 표현 규칙[^\n]*\n([\s\S]*?)(?=\n## )/)?.[1] ?? "";
 const mustKeepRules = mustKeep.split("\n").filter((l) => l.startsWith("- ")).length;
-if (mustKeepRules > 12) warnings.push(`CLAUDE.md "꼭 지킬 표현 규칙"이 ${mustKeepRules}줄이에요(상한 12). 합치거나 DECISIONS.md로 내려요`);
+if (mustKeepRules > 12) warnings.push(`CLAUDE.md "꼭 지킬 표현 규칙"이 ${mustKeepRules}줄이에요(상한 12). 합치거나 docs/handoff/decisions/로 내려요`);
 
 // ───────────────────────── 현행 문서의 경로 ─────────────────────────
 

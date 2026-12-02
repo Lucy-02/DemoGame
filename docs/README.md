@@ -6,7 +6,7 @@
 
 | 하려는 일 | 먼저 읽기 | 그다음 |
 | --- | --- | --- |
-| 지금까지 정해진 것 훑기 | `docs/handoff/DECISIONS.md` (지금 유효한 것, 주제별) | `docs/design-decisions/README.md` (색인) → 해당 번호 |
+| 지금까지 정해진 것 훑기 | `docs/handoff/DECISIONS.md` (요약 한 장) → `docs/handoff/decisions/` (영역별 자세히) | `docs/design-decisions/README.md` (색인) → 해당 번호 |
 | 게임 방향·규칙 이해 | `docs/design/` (비전·필러·세계) | `docs/handoff/01_기획서_v0.2.md` (규칙 상세. 낡은 문장은 결정 기록이 우선) |
 | 화면 시안 만들기 | `design/concepts/LEDGER.md` (장부), `LUCY_CRITERIA.md` | `BRIEF.md` (브리프 형식), `LINKS.md` (시안 링크), `design/canon/` (정본) |
 | 화면 구현 | `docs/handoff/CLIENT_HANDOFF.md` | `docs/architecture/0001-client-architecture.md`, `design/DESIGN_SYSTEM.md` |
@@ -22,7 +22,7 @@
 | 폴더 | 맡는 일 | 고치는 법 |
 | --- | --- | --- |
 | `docs/design-decisions/` | 결정의 정본. 번호 하나에 결정 하나 | 수락된 기록은 고치지 않고, 바꿀 때 새 번호를 써요. 색인은 같은 폴더 `README.md` |
-| `docs/handoff/DECISIONS.md` | 지금 유효한 결정만 주제별로 (이력은 결정 기록) | 결정 기록을 쓸 때 해당 주제 줄을 고쳐 써요. 0080, 0090 …마다 정리, 70줄 상한 (문서 안 "정리하는 법") |
+| `docs/handoff/DECISIONS.md` + `decisions/` | 지금 유효한 결정. 요약 한 장 + 영역별 파일 다섯 (이력은 결정 기록) | 결정 기록을 쓸 때 영역별 파일의 해당 줄을 고쳐 쓰고, 요약이 달라질 때만 요약을 고쳐요 (문서 안 "정리하는 법") |
 | `docs/design/` | 살아 있는 기획 문서 (짧게, 근거는 결정 기록에) | 결정이 바뀌면 같이 고쳐요 |
 | `docs/architecture/` | 코드 구조 결정 | 구조가 바뀌면 고쳐요 |
 | `docs/handoff/` | 스레드 인수인계, 기획서, 열린 질문(`OPEN_QUESTIONS.md`) | 인수인계는 일을 넘길 때 써요. 질문은 정해지면 지워요 |
@@ -33,3 +33,9 @@
 
 - 레포에 넣지 않는 파일(이미지 묶음, 영상, 음원, 시안 캡처)은 프로젝트 공유 폴더에 있고, 그 폴더의 `README.md`가 안내해요.
 - `pnpm check:docs`가 결정 번호 겹침과 색인 누락, 현행 문서의 없는 경로를 알려 줘요.
+
+## 명령과 점검
+
+- 큰 모니터에서는 배수만큼 촘촘히 그려요(0136). 화면 코드는 1280×800 좌표만 쓰고, 글자 · 구운 캔버스 · 포인터 자리는 `style/resolution.ts`의 길(`textStyle` · `createCanvas` · `pointerAt`)로. `pnpm check:contrast`: 글자 대비 재기(보고만).
+- `pnpm check:design`: 리터럴 값 검사. `design/strict-paths.txt`에 적힌 경로는 위반 시 실패해요.
+- `pnpm check`: 타입·의존 규칙·테스트·리터럴·문서·에셋 출처 기록을 한 번에. 출시 준비(단계표 · 스팀 순서 · 플레이테스트)는 `docs/release/`. `pnpm test:e2e`: Electron 스모크(창 크기 · 전체화면 포함, `DEMOGAME_EXE`로 패키지된 앱). `pnpm dist`(`--mac` · `--win`): `release/`에 패키징, `pnpm dist:demo`: 데모 빌드(0101). `pnpm test:run`: 봇이 화면으로 막을 넘긴 한 판을 끝까지 돌고, 같은 버튼을 빠르게 다시 눌러도 같은 판인지 봐요(`tools/screenBot.ts`, 약 10분, CI는 별도 잡 `screen-run`. 깔린 크로미움을 쓰려면 `PW_CHROMIUM`).
