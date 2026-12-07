@@ -4,10 +4,10 @@
 //   3. 운이 끼지 않은 턴이면, 미리 돌려 본 받을 피해와 실제로 받은 피해가 같아요
 // 사용: pnpm fuzz [시드 수] (기본 20)
 import { Battle, type BCard } from "../src/core/battle";
-import { CARDS, ENCOUNTERS } from "../src/core/data";
+import { CARDS, ENCOUNTERS, EQUIPMENT } from "../src/core/data";
 import { Rng } from "../src/core/rng";
 import { Run } from "../src/core/run";
-import type { Stage } from "../src/core/types";
+import { ENEMY_TRAITS, type Stage } from "../src/core/types";
 
 export interface FuzzProblem { where: string; what: string }
 
@@ -56,8 +56,20 @@ export function fuzz(seeds: number, stages: Stage[] = ["baby", "adult", "awakene
     for (const enc of ENCOUNTERS) {
       const run = new Run({ seed, frontId: party[0], adult: stage !== "baby", unlockAll: true, party });
       if (stage === "awakened") for (const s of run.spirits) s.stage = "awakened";
+      // 장비: 정령마다 지닐 수 있는 것 하나를 무작위 공명으로 (판 안 장비 0159)
+      const gear = new Rng(seed * 7 + enc.id.length);
+      for (const s of run.spirits) {
+        const can = EQUIPMENT.filter((e) => run.equipTakers(e.id).some((t) => t.id === s.id));
+        if (!can.length || gear.next() >= 0.7) continue;
+        const id = gear.pick(can).id;
+        for (let r = Math.floor(gear.next() * 3); r >= 0; r--) run.giveEquipment(id, s.id);
+      }
       const rng = new Rng(seed * 31 + enc.id.length);
-      const b = new Battle(run.spirits, run.battleDeck(), enc.enemies, run.frontId, new Rng(seed));
+      // 정예 · 보스에는 거친 특성 하나를 번갈아 붙이고(0062), 시드마다 적 세기를 조금 바꿔요
+      const traits = enc.tier === "normal" ? [] : [ENEMY_TRAITS[seed % ENEMY_TRAITS.length]];
+      const scale = seed % 2 ? { hp: 1 + (seed % 5) * 0.1, dmg: 1 + (seed % 3) * 0.1 } : undefined;
+      const b = new Battle(run.spirits, run.battleDeck(), enc.enemies, run.frontId, new Rng(seed), scale, traits);
+      b.firstGapBonus = seed % 3 === 0 ? 1 : 0;
       b.drain();
       for (let t = 0; t < 25 && b.result === "ongoing"; t++) {
         const where = `${enc.id} 시드${seed} ${stage} ${t + 1}턴`;
