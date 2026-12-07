@@ -8,3 +8,12 @@ describe("전투 퍼즈 (tools/fuzz.ts)", () => {
     expect(checked).toBeGreaterThan(1000);
   }, 120_000);
 });
+
+describe("판 흐름 퍼즈 (tools/sessionFuzz.ts)", () => {
+  it("세션 명령을 아무렇게나 보내도 골드 · HP · 덱 · 장비 약속이 지켜지고, 걸음마다 저장 복원이 같아요", async () => {
+    const { fuzzRuns } = await import("./sessionFuzz");
+    const r = fuzzRuns(24);
+    expect(r.problems.slice(0, 5)).toEqual([]);
+    expect(Object.keys(r.phases).sort()).toEqual(["battle", "event", "map", "rest", "reward", "shop"]);
+  }, 120_000);
+});

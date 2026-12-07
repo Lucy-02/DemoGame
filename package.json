@@ -21,6 +21,7 @@
     "check": "pnpm typecheck && pnpm lint:deps && pnpm test && pnpm check:design && pnpm check:docs && pnpm check:assets",
     "sim": "tsx tools/sim.ts",
     "fuzz": "tsx tools/fuzz.ts",
+    "fuzz:run": "tsx tools/sessionFuzz.ts",
     "runsim": "tsx tools/runsim.ts",
     "playtest:report": "tsx tools/playtestReport.ts",
     "tokens": "tsx scripts/build-tokens.ts",
