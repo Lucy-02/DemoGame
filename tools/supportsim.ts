@@ -1,6 +1,6 @@
 // 지원 정령 실험 (2026-12-01): 불여우 · 도롱뇽 + 정령 하나 파티에서 능력치 · 시작 카드 · 적 세기 · 보상 버릇을 판 동안만 바꿔 재요.
 // 사용: npx tsx tools/supportsim.ts <판 수> <정령 id> [smart|search] <모드…>
-//   모드는 +로 묶어요: base · sigdmg:N(시작 정령 카드에 피해 N, 적 대상 카드만) · swap:카드id(시작 정령 카드 2장 중 1장을 이 카드로) · pow:N(파워) · sigcost:N · cost:N(그 정령 카드 비용 -N) · val:M(그 정령 카드 숫자 ×M) · stats(카멜레온 능력치) · power(파워만) · claw(시작 정령 카드 → 할퀴기) · duoscale(셋 파티 적 세기를 둘과 같게) · rbranch · rany(보상 버릇)
+//   모드는 +로 묶어요: base · sigdmg:N(시작 정령 카드에 피해 N, 적 대상 카드만) · swap:카드id(시작 정령 카드 2장 중 1장을 이 카드로) · pow:N(파워) · sigcost:N · cost:N(그 정령 카드 비용 -N) · val:M(그 정령 카드 숫자 ×M) · chillth:a/b/c(냉기 문턱 잡몹/정예/보스) · freeze:ms(빙결 늦춤) · stats(카멜레온 능력치) · power(파워만) · claw(시작 정령 카드 → 할퀴기) · duoscale(셋 파티 적 세기를 둘과 같게) · rbranch · rany(보상 버릇)
 import { C, CARDS, cardDef, spiritDef } from "../src/core/data";
 import { simulateRun, type BotKind, type RewardMode } from "./runsim";
 
@@ -20,6 +20,8 @@ function withPatch<T>(mode: string, f: () => T): T {
     const [k, v] = m.split(":");
     if (k === "sigdmg") { const d = cardDef(SIG[who]); set(d, "effects", [{ op: "damage", value: Number(v) }, ...d.effects]); if (d.target !== "enemy") set(d, "target", "enemy"); }
     if (k === "swap") { set(cardDef(SIG[who]), "start", 1); const d = cardDef(v) as any; set(d, "start", 1); set(d, "startOwner", who); }
+    if (k === "chillth") { const [n, e, b] = v.split("/").map(Number); set(C, "chill_threshold", { normal: n, elite: e, boss: b }); }
+    if (k === "freeze") set(C, "freeze_delay_ms", Number(v));
     if (k === "pow") set(spiritDef(who), "stats", { ...spiritDef(who).stats, power: Number(v) });
     if (k === "sigcost") set(cardDef(SIG[who]), "cost", Number(v));
     if (k === "cost") for (const c of CARDS) if (c.spirit === who || c.startOwner === who) set(c, "cost", Math.max(0, c.cost - Number(v)));

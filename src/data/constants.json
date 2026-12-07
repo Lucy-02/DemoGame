@@ -5,7 +5,7 @@
   "axis_ms": 3000,
   "opening_window_ms": 300,
   "opening_mult": 1.25,
-  "freeze_delay_ms": 800,
+  "freeze_delay_ms": 1600,
   "star_threshold": 4,
   "star_falls": ["meteor", "meteor_shower", "comet", "star_veil"],
   "hold_mult": 1.5,

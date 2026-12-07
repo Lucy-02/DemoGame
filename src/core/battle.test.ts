@@ -157,8 +157,8 @@ describe("턴 안의 시간축 (0036)", () => {
     const ev = b.drain();
     expect(ev.some((e) => e.k === "delay" && e.uid === 1)).toBe(true);
     expect(ev.some((e) => e.k === "cancel")).toBe(false);
-    // 2,000 + 800 < 3,000이라 같은 턴에 늦게 행동해요
-    expect(at + 800).toBeLessThan(3000);
-    expect(ev.some((e) => e.k === "enemyAct" && e.uid === 1)).toBe(true);
+    // 늦춘 시각이 축 안이면 같은 턴에 늦게, 넘으면 다음 턴 초반에 행동해요 (없어지지 않아요)
+    if (at + C.freeze_delay_ms < C.axis_ms) expect(ev.some((e) => e.k === "enemyAct" && e.uid === 1)).toBe(true);
+    else expect(ev.some((e) => e.k === "delay" && e.uid === 1 && e.nextTurn)).toBe(true);
   });
 });
