@@ -35,6 +35,15 @@ describe("데이터 무결성", () => {
     expect([...GROWTH.levels].sort((a, b) => a - b)).toEqual(GROWTH.levels);
   });
 
+  it("지원 정령의 시작 정령 카드는 둘이고 그중 하나는 피해 카드예요, 파워는 10 (0175)", () => {
+    for (const id of ["mist_cat", "star_spirit", "pearl_oyster"]) {
+      const start = CARDS.filter((c) => c.start && (c.startOwner ?? c.spirit) === id);
+      expect(start.reduce((a, c) => a + (c.start ?? 0), 0), id).toBe(2);
+      expect(start.some((c) => c.effects.some((o) => o.op === "damage")), id).toBe(true);
+      expect(SPIRITS.find((s) => s.id === id)?.stats.power, id).toBe(10);
+    }
+  });
+
   it("이벤트 풀 필드가 형식에 맞고, 막마다 조건 없이 나오는 이벤트가 있어요 (0177)", () => {
     expect(ids(EVENTS).size).toBe(EVENTS.length);
     expect(EVENTS.flatMap((e) => eventProblems(e, C.acts.length))).toEqual([]);

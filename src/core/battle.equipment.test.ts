@@ -88,6 +88,16 @@ describe("범용 장비", () => {
     expect(second).toBeLessThan(times(null)[1]);
   });
 
+  it("치명은 장비로만 생겨요: 장비가 없으면 몇 번을 쳐도 치명이 안 나요 (0154)", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const run = new Run({ seed, frontId: "fire_fox", adult: false, unlockAll: true, party: PARTY });
+      const b = new Battle(run.spirits, [], ["grimbark"], run.frontId, new Rng(seed));
+      b.drain();
+      for (let i = 0; i < 3; i++) b.hit(b.spirit("fire_fox"), b.enemy(1), 1, "fire", false);
+      expect(b.drain().some((e) => e.k === "damage" && e.crit), `seed ${seed}`).toBe(false);
+    }
+  });
+
   it("수정 단검: HP가 가득인 적에게 치명 확률이 올라요", () => {
     const p = equipDef("crystal_dagger").tiers[0];
     expect(p.effects?.[0].passive).toBe("crit_vs_full");
