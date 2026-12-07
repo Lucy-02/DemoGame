@@ -5,12 +5,15 @@
 //     --reward default|any|skip|branch|only:카드id   보상 카드: 가려 받기(기본, 2막부터 갈래 먼저) · 아무거나 · 전부 넘기기 · 갈래부터 열기(0157) · 이 카드만
 //     --path default|fight|avoid|elite|noelite 길: 기본 · 전투 먼저 · 전투 아닌 칸 먼저 · 정예 먼저 · 정예 피하기
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
+//   --jobs N  판을 N개 코어로 나눠 돌려요(결과는 같음, search 봇에 써요)
+//   파티 표: --parties [--start-pool] 셋 파티 전부(시작 풀 안만)를 완주율 순으로 (막 수 기본 5)
 //   표: --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
 //   규칙을 바꾸지 않고 미리 재 보기: --whatif swap,noskipgold,earlyfights,upgraded,offer:3,start:3,winheal:10 (아래 WhatIf)
 // 봇은 실력이 다른 셋이에요. 숫자는 절댓값이 아니라 봇 사이 · 바꾸기 전후 비교로 읽어요 (`design/canon/BALANCE_BASELINE.md` 7절).
 //   basic  공격 카드부터 내고 보상은 아무거나 (골든 테스트와 같은 봇)
 //   smart  한 장씩 값을 매겨 놓고, 보상 · 이벤트 · 빼기를 가려 골라요 (기본)
 //   search 턴 안의 모든 순서를 돌려 보고 끝까지 굴려 고르는 탐색 봇 (느려요)
+import { isMainThread } from "node:worker_threads";
 import { Battle } from "../src/core/battle";
 import { C, CARDS, GROWTH, cardDef, equipDef, spiritDef } from "../src/core/data";
 import { freshSpirit } from "../src/core/growth";
@@ -20,6 +23,7 @@ import { maxHpOf, returnHp } from "../src/core/stats";
 import type { Element, EncounterDef, EventDef, Stage } from "../src/core/types";
 import { tallyDeeds, type DeedTally } from "../src/session/deeds";
 import { autoPlayTurn } from "./autoplay";
+import { ensurePool, runPooled } from "./runsimPool";
 import { smartPlayTurn } from "./bot";
 import { makeSearchBot, type Bot } from "./search";
 
@@ -55,7 +59,19 @@ export interface WhatIf { nojoin?: boolean; cards?: number; foe?: number; mate?:
 
 /** 정예 보상의 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159) */
 export type EquipMode = "default" | "new" | "raise";
-export interface SimOptions { reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf }
+export interface SimOptions { reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
+
+/** 판의 모든 필드(숨은 필드 포함)를 JSON으로 */
+const runShot = (run: Run) => JSON.stringify(run, (_k, v) => (v instanceof Map ? [...v] : v instanceof Rng ? v.state : v));
+
+/** 저장 → JSON → 불러오기로 되살린 판이 원래 판과 같은지. 다르면 처음 다른 필드를 알려 줘요 */
+export function checkSaveRoundTrip(run: Run, where: string) {
+  const back = Run.load(JSON.parse(JSON.stringify(run.save())));
+  if (runShot(back) === runShot(run)) return;
+  const a = JSON.parse(runShot(run)) as Record<string, unknown>, b = JSON.parse(runShot(back)) as Record<string, unknown>;
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  throw new Error(`${where}: 저장으로 되살린 판이 달라요 (${keys.join(", ")})`);
+}
 export const BOT_KINDS: BotKind[] = ["basic", "smart", "search"];
 
 /** 판 단위 판단: 보상 · 이벤트 · 카드 빼기 */
@@ -311,8 +327,10 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
   if (!joined && joinAt === 0) join();
   for (let guard = 0; guard < 30 * run.lastAct; guard++) {
     if (!joined && run.act === 1 && (run.current?.floor ?? 0) >= joinAt!) join();
+    if (sim.checkSave) checkSaveRoundTrip(run, `시드 ${seed} ${run.act}막 ${run.current?.floor ?? 0}층`);
     const node = pickNode(run, rng, sim.path);
     run.enter(node);
+    if (sim.checkSave) checkSaveRoundTrip(run, `시드 ${seed} ${run.act}막 ${node.floor}층 ${node.type} 들어감`);
     nodes[node.type] = (nodes[node.type] ?? 0) + 1;
     if (node.type === "battle" || node.type === "elite" || node.type === "boss") {
       const enc = run.pickEncounter(node.type);
@@ -378,7 +396,17 @@ export function wilson(k: number, n: number): [number, number] {
 /** 한 번 재는 조건. 표들이 같은 조건에서 버릇만 바꿔 다시 돌려요 */
 interface Setup { n: number; kind: BotKind; party?: string[]; adult: boolean; branches: Record<string, string>; strong?: Element; acts?: number; awakened: boolean; sim: SimOptions }
 
-const runAll = (s: Setup, sim: SimOptions = s.sim) => Array.from({ length: s.n }, (_, i) => simulateRun(i, s.kind, s.party, s.adult, s.branches, s.strong, s.acts, s.awakened, { ...s.sim, ...sim }));
+/** 일꾼에게 넘기는 조건 (구조 복제가 되는 값만) */
+export type PooledArgs = Omit<Setup, "n"> & { rescap?: number[] };
+/** `--jobs N`: 판을 N개 코어로 나눠 돌려요. 결과는 한 코어와 같아요 */
+let jobs = 1;
+function runAll(s: Setup, sim: SimOptions = s.sim): RunSimResult[] {
+  const merged = { ...s.sim, ...sim };
+  if (jobs <= 1 || s.n < jobs * 2) return Array.from({ length: s.n }, (_, i) => simulateRun(i, s.kind, s.party, s.adult, s.branches, s.strong, s.acts, s.awakened, merged));
+  ensurePool(new URL("./runsimWorker.ts", import.meta.url), jobs);
+  const { n: _n, ...rest } = s;
+  return runPooled<PooledArgs, RunSimResult>({ ...rest, sim: merged, rescap: GROWTH.equip_resonance_cap as number[] }, s.n);
+}
 const pct = (x: number) => `${(x * 100).toFixed(1).padStart(5)}%`;
 /** 승률과 구간: " 53.8% [49.8–57.8]" */
 const rate = (k: number, n: number) => { const [lo, hi] = wilson(k, n); return `${pct(n ? k / n : 0)} [${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}]`; };
@@ -516,6 +544,28 @@ function report(label: string, s: Setup) {
   );
 }
 
+/** 셋 파티 전부(또는 시작 풀 안의 셋만)를 같은 조건으로 돌려 완주율 순으로 늘어놓아요. 바깥 값은 표 아래 띠와 견줘 읽어요. */
+async function partyTable(s: Omit<Setup, "party">, startOnly: boolean) {
+  const { SPIRITS } = await import("../src/core/data");
+  const ids = startOnly ? (C.start_pool as string[]) : SPIRITS.map((x) => x.id);
+  const rows: { party: string[]; won: number; acts: number[] }[] = [];
+  for (const party of combos(ids, 3)) {
+    const rs = runAll({ ...s, party });
+    rows.push({ party, won: rs.filter((r) => r.won).length, acts: Array.from({ length: s.acts ?? 1 }, (_, i) => rs.filter((r) => r.actsCleared > i).length) });
+  }
+  rows.sort((a, b) => b.won - a.won);
+  console.log(`셋 파티 ${rows.length}개 · ${s.kind} · n=${s.n} · ${s.acts}막`);
+  for (const r of rows) console.log(`${r.party.join(",").padEnd(48)} 완주 ${rate(r.won, s.n)}  막 통과 ${r.acts.map((a) => pct(a / s.n)).join(" ·")}`);
+  const ws = rows.map((r) => r.won / s.n);
+  console.log(`가운데 ${pct(ws[Math.floor(ws.length / 2)])} · 폭 ${pct(ws[ws.length - 1])} ~ ${pct(ws[0])}`);
+}
+
+/** ids에서 k개를 고르는 모든 묶음 (순서 유지) */
+export function combos<T>(ids: T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  return ids.flatMap((x, i) => combos(ids.slice(i + 1), k - 1).map((rest) => [x, ...rest]));
+}
+
 function parseWhatIf(arg: string): WhatIf {
   const out: WhatIf = {};
   for (const part of arg.split(",").filter(Boolean)) {
@@ -528,7 +578,7 @@ function parseWhatIf(arg: string): WhatIf {
   return out;
 }
 
-if (process.argv[1]?.endsWith("runsim.ts")) {
+if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
   const args = process.argv.slice(2);
   const botAt = args.indexOf("--bot");
   const botArg = botAt >= 0 ? args.splice(botAt, 2)[1] : "smart";
@@ -536,6 +586,8 @@ if (process.argv[1]?.endsWith("runsim.ts")) {
   const branches = Object.fromEntries((branchAt >= 0 ? args.splice(branchAt, 2)[1] : "").split(",").filter(Boolean).map((x) => x.split(":")));
   const strongAt = args.indexOf("--strong");
   const strong = strongAt >= 0 ? (args.splice(strongAt, 2)[1] as Element) : undefined;
+  const jobsAt = args.indexOf("--jobs");
+  if (jobsAt >= 0) jobs = Math.max(1, Number(args.splice(jobsAt, 2)[1]) || 1);
   const actsAt = args.indexOf("--acts");
   const acts = actsAt >= 0 ? Number(args.splice(actsAt, 2)[1]) : undefined;
   const opt = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args.splice(at, 2)[1] : undefined; };
@@ -552,7 +604,9 @@ if (process.argv[1]?.endsWith("runsim.ts")) {
   if (!kinds.every((k) => BOT_KINDS.includes(k))) throw new Error(`모르는 봇: ${botArg}`);
   // 탐색 봇은 한 판에 1초쯤 걸려서 판 수를 줄여요
   const runs = (k: BotKind) => (k === "search" ? Math.min(n, 300) : n);
-  if (flags.has("--all")) {
+  if (flags.has("--parties")) {
+    partyTable({ n, kind: kinds[0], adult, branches, strong, acts: acts ?? 5, awakened, sim }, flags.has("--start-pool"));
+  } else if (flags.has("--all")) {
     const { SPIRITS } = await import("../src/core/data");
     for (const s of SPIRITS) for (const k of kinds) report(`혼자 ${s.id}${adult ? " (성체)" : ""}`, { n: runs(k), kind: k, party: [s.id], adult, branches, strong, acts, awakened, sim });
   } else {

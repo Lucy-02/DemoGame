@@ -8,8 +8,8 @@ import { expect, test, type Browser } from "@playwright/test";
 
 interface Tick { scene?: string; did?: string; wait?: string; runs: number; wins: number; act?: number; endedAct?: number; marks?: string[] }
 
-/** 같은 시드면 같은 판이에요 */
-const SEED = 7;
+/** 같은 시드면 같은 판이에요. 다른 판으로 버그를 찾을 때는 RUN_SEED로 바꿔요 */
+const SEED = Number(process.env.RUN_SEED) || 7;
 /** 한 번은 거쳐야 하는 장면 */
 const MUST = ["home", "depart", "map", "battle", "result", "event", "rest", "shop", "runEnd", "join", "2막 전투"];
 const MAX_RUNS = 12;

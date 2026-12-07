@@ -42,6 +42,8 @@ export interface EffectHandler<K extends OpId = OpId> {
 const hitEach = (ctx: EffectContext, base: number, noPower = false) => {
   for (const e of ctx.enemies) if (!e.dead) ctx.b.hit(ctx.owner, e, base, ctx.def.element, noPower);
 };
+/** 이 카드 주인이 주는 휘청 (해방 배율, 0181) */
+const staggerOf = (ctx: EffectContext, n: number) => Math.round(n * ctx.b.passiveMult(ctx.owner, "staggerMult"));
 const starsOnAll = (b: Engine) => b.aliveEnemies().reduce((a, e) => a + statusN(e, "star"), 0);
 
 export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
@@ -453,7 +455,7 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
       }
     },
     describe: (op, t) => [{
-      to: t.foe, core: `별을 ${op.value} 새기`,
+      to: t.foe, core: `별을 ${t.times(op.value, "star")} 새기`,
       after: op.ifStarred ? `별이 없는 적에게는 새기지 ${polite("않")}.` : undefined,
     }],
   },
@@ -541,10 +543,11 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
   // ───────────── 진주조개 ─────────────
   hold: {
     resolve(ctx, op) {
-      ctx.b.hold.thisTurn += op.value;
-      ctx.b.log(`이번 턴 끝에 ${op.value}장 품기`);
+      const n = Math.round(op.value * ctx.b.passiveMult(ctx.owner, "holdMult"));
+      ctx.b.hold.thisTurn += n;
+      ctx.b.log(`이번 턴 끝에 ${n}장 품기`);
     },
-    describe: (op) => [{ to: "", core: `이번 턴 끝에 손에 남은 카드를 ${op.value}장 품` }],
+    describe: (op, t) => [{ to: "", core: `이번 턴 끝에 손에 남은 카드를 ${t.times(op.value, "hold")}장 품` }],
   },
   blockHeldOwners: {
     resolve(ctx, op) {
@@ -570,27 +573,27 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
         if (e.dead) continue;
         if (e.charging) {
           ctx.b.breakCharge(e);
-          ctx.b.addStatus(e, "stagger", op.onBreak);
-        } else if (ctx.b.inOpening(e, ctx.b.now)) ctx.b.addStatus(e, "stagger", op.value);
+          ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.onBreak));
+        } else if (ctx.b.inOpening(e, ctx.b.now)) ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.value));
       }
     },
-    describe: (op) => [{ to: "", core: `허점 창에 닿으면 대상이 휘청을 ${op.value} 받`, after: `차징 중인 적이면 브레이크하고 휘청을 ${op.onBreak} ${polite("주")}.` }],
+    describe: (op, t) => [{ to: "", core: `허점 창에 닿으면 대상이 휘청을 ${t.times(op.value, "stagger")} 받`, after: `차징 중인 적이면 브레이크하고 휘청을 ${t.times(op.onBreak, "stagger")} ${polite("주")}.` }],
   },
   staggerIfOpening: {
     resolve(ctx, op) {
       const solo = ctx.b.aliveEnemies().length === 1 ? (op.solo ?? 0) : 0;
-      for (const e of ctx.enemies) if (!e.dead && ctx.b.inOpening(e, ctx.b.now)) ctx.b.addStatus(e, "stagger", op.value + solo);
+      for (const e of ctx.enemies) if (!e.dead && ctx.b.inOpening(e, ctx.b.now)) ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.value + solo));
     },
     describe: (op, t) => [{
-      to: "", core: `허점 창에 닿으면 ${t.foeOf === "모든 적의" ? "허점 창에 든 적이 모두" : "대상이"} 휘청을 ${op.value} 받`,
-      after: op.solo ? `적이 하나뿐이면 휘청을 ${op.solo} 더 ${polite("받")}.` : undefined,
+      to: "", core: `허점 창에 닿으면 ${t.foeOf === "모든 적의" ? "허점 창에 든 적이 모두" : "대상이"} 휘청을 ${t.times(op.value, "stagger")} 받`,
+      after: op.solo ? `적이 하나뿐이면 휘청을 ${t.times(op.solo, "stagger")} 더 ${polite("받")}.` : undefined,
     }],
   },
   staggerIfStaggered: {
     resolve(ctx, op) {
-      for (const e of ctx.enemies) if (!e.dead && statusN(e, "stagger") > 0) ctx.b.addStatus(e, "stagger", op.value);
+      for (const e of ctx.enemies) if (!e.dead && statusN(e, "stagger") > 0) ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.value));
     },
-    describe: (op) => [{ to: "", core: `대상이 휘청 중이면 휘청을 ${op.value} 더 받` }],
+    describe: (op, t) => [{ to: "", core: `대상이 휘청 중이면 휘청을 ${t.times(op.value, "stagger")} 더 받` }],
   },
   timeCutNext: {
     immediate: true,

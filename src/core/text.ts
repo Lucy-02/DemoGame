@@ -19,8 +19,8 @@ export interface CasterStats {
   mult?: CastMult;
 }
 
-/** 효과 종류별 배율: 전투의 damageMult · burnMult · chillMult · healMult */
-export type CastMult = Partial<Record<"damage" | "burn" | "chill" | "heal", number>>;
+/** 효과 종류별 배율: 전투의 damageMult · burnMult · chillMult · healMult · staggerMult · holdMult */
+export type CastMult = Partial<Record<"damage" | "burn" | "chill" | "heal" | "stagger" | "hold" | "star", number>>;
 
 /** 타격 수치: 실제 타격처럼 (기본값 + 기세) × 파워 × 피해 배율을 마지막에 한 번만 반올림해요 */
 export const castDamage = (v: number, st: CasterStats) => round((((v + (st.empower ?? 0)) * st.power) / C.stat_base) * (st.mult?.damage ?? 1));
@@ -42,7 +42,7 @@ const ALLY_OF: Partial<Record<CardTarget, string>> = { ally: "아군 하나의 "
 const ALLY_WHO: Partial<Record<CardTarget, string>> = { ally: "고른 아군의 ", allAllies: "모든 아군의 " };
 
 /** 효과문에 들어가는 수치: 언어와 상관없이 같은 계산이에요 */
-export type CardNumbers = Pick<TextContext, "sc" | "dmg" | "amt" | "main">;
+export type CardNumbers = Pick<TextContext, "sc" | "dmg" | "amt" | "times" | "main">;
 
 /**
  * 다른 언어의 효과문 쓰는 이 (번역 경계, 평가 P7-10). 카드의 효과 목록(`def.effects`: 효과 종류 + 수치)과 보정된 수치 계산을 받아 그 언어의 문장을 돌려줘요.
@@ -66,6 +66,7 @@ export function describeCard(def: CardDef, st: CasterStats | null): string {
     sc: (v, k) => (st ? scale(v, st[k]) : v),
     dmg: (v) => (st ? castDamage(v, st) : v),
     amt: (v, kind) => (st ? castAmount(v, st, kind) : v),
+    times: (v, kind) => (st ? round(v * (st.mult?.[kind] ?? 1)) : v),
     main: (v) => {
       if (mainUsed) return v;
       mainUsed = true;
