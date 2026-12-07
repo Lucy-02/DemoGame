@@ -37,6 +37,6 @@
 ## 명령과 점검
 
 - 큰 모니터에서는 배수만큼 촘촘히 그려요(0136). 화면 코드는 1280×800 좌표만 쓰고, 글자 · 구운 캔버스 · 포인터 자리는 `style/resolution.ts`의 길(`textStyle` · `createCanvas` · `pointerAt`)로. `pnpm check:contrast`: 글자 대비 재기(보고만).
-- `pnpm fuzz [시드 수]`: 아무렇게나 놓는 봇으로 모든 조우를 돌며 미리보기가 전투를 안 바꾸는지, 상태가 말이 되는지, 운 없는 턴의 받을 피해가 실제와 같은지 봐요(`tools/fuzz.ts`, 테스트는 12시드). `pnpm fuzz:run [판 수]`: 세션 명령(지도 · 전투 · 보상 · 상점 · 이벤트 · 휴식 · 키우기)을 아무렇게나 보내며 판을 끝까지 돌고, 걸음마다 골드 · HP · 덱 · 장비 약속과 저장 복원을 봐요(`tools/sessionFuzz.ts`).
+- `pnpm fuzz [시드 수]`: 아무렇게나 놓는 봇으로 모든 조우를 돌며 미리보기가 전투를 안 바꾸는지, 상태가 말이 되는지, 운 없는 턴의 받을 피해가 실제와 같은지 봐요(`tools/fuzz.ts`, 테스트는 12시드). `pnpm fuzz:run [판 수]`: 세션 명령(지도 · 전투 · 보상 · 상점 · 이벤트 · 휴식 · 키우기)을 아무렇게나 보내며 판을 끝까지 돌고, 걸음마다 골드 · HP · 덱 · 장비 약속과 저장 복원을 봐요(`tools/sessionFuzz.ts`). `pnpm fuzz:game [플레이어 수]`: 한 플레이어가 판을 다섯 번 떠나고 돌아오며 깃들기 · 포기 · 메인으로 · 껐다 켜기 · 저장 실패를 섞고, 정원과 판 저장이 맞는지 봐요(`tools/gameFuzz.ts`).
 - `pnpm check:design`: 리터럴 값 검사. `design/strict-paths.txt`에 적힌 경로는 위반 시 실패해요.
 - `pnpm check`: 타입·의존 규칙·테스트·리터럴·문서·에셋 출처 기록을 한 번에. 출시 준비(단계표 · 스팀 순서 · 플레이테스트)는 `docs/release/`. `pnpm test:e2e`: Electron 스모크(창 크기 · 전체화면 포함, `DEMOGAME_EXE`로 패키지된 앱). `pnpm dist`(`--mac` · `--win`): `release/`에 패키징, `pnpm dist:demo`: 데모 빌드(0101). `pnpm test:run`: 봇이 화면으로 막을 넘긴 한 판을 끝까지 돌고, 같은 버튼을 빠르게 다시 눌러도 같은 판인지 봐요(`tools/screenBot.ts`, 약 10분, CI는 별도 잡 `screen-run`. 깔린 크로미움을 쓰려면 `PW_CHROMIUM`).

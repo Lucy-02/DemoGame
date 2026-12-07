@@ -9,7 +9,7 @@ import { BattleSession } from "../src/session/battle";
 import { EventSession } from "../src/session/event";
 import { RestSession } from "../src/session/rest";
 import { RewardSession, type RewardSource } from "../src/session/reward";
-import { RunSession } from "../src/session/run";
+import { RunSession, type BattleOutcome } from "../src/session/run";
 import { ShopSession } from "../src/session/shop";
 import { smartPlayTurn } from "./bot";
 
@@ -17,7 +17,7 @@ export interface RunFuzzResult { problems: string[]; runs: number; steps: number
 
 const PARTIES: (string[] | undefined)[] = [undefined, ["fire_fox"], ["magma_ibex", "prism_chameleon", "star_spirit"], ["pearl_oyster", "glass_salamander", "mist_cat"]];
 
-function check(s: RunSession, where: string, out: string[]) {
+export function check(s: RunSession, where: string, out: string[]) {
   const run = s.run;
   const bad = (w: string) => out.push(`${where}: ${w}`);
   if (!(run.gold >= 0)) bad(`골드 ${run.gold}`);
@@ -60,7 +60,7 @@ function reward(rs: RewardSession, rng: Rng) {
   }
 }
 
-function battle(s: RunSession, enemies: string[], rng: Rng, out: string[], where: string) {
+function battle(s: RunSession, enemies: string[], rng: Rng, out: string[], where: string, finish: (o: BattleOutcome) => void, abandon: () => void = () => s.abandon()) {
   const bs = new BattleSession(s.run, enemies);
   const b = bs.battle;
   for (let t = 0; t < 40 && !bs.over; t++) {
@@ -79,9 +79,53 @@ function battle(s: RunSession, enemies: string[], rng: Rng, out: string[], where
     bs.dispatch({ kind: "endTurn" });
     if (b.holdChoice) bs.dispatch({ kind: "hold", uids: b.holdChoice.auto });
   }
-  if (!bs.over) { s.abandon(); return; }
-  s.finishBattle(bs.outcome());
+  if (!bs.over) { abandon(); return; }
+  finish(bs.outcome());
   if (b.result === "victory" && s.phase.kind === "over" && !s.phase.victory) out.push(`${where}: 이긴 전투가 진 판이 됨`);
+}
+
+/** 판 세션 한 걸음: 지금 자리에 맞는 명령을 아무렇게나 보내요. 전투가 끝나면 finish로 결과를 넘겨요(GameSession을 거치게 할 수 있어요) */
+export function stepRun(s: RunSession, rng: Rng, problems: string[], where: string, finish: (o: BattleOutcome) => void, abandon: () => void = () => s.abandon()) {
+  const ph = s.phase;
+  // 엉뚱한 자리의 명령은 던져야 해요
+  if (ph.kind !== "map" && rng.next() < 0.1) { let threw = false; try { s.enter("nope"); } catch { threw = true; } if (!threw) problems.push(`${where}: 지도 밖에서 칸에 들어감`); }
+  if (ph.kind === "map") {
+    for (const id of s.growDue()) {
+      if (rng.next() < 0.3) { s.deferGrow(id); continue; }
+      const open = s.run.evolveChoices(id).filter((c) => c.ok);
+      if (open.length) s.evolve(id, rng.pick(open).evo.branch);
+    }
+    s.enter(rng.pick(s.run.reachable()).id);
+  } else if (ph.kind === "battle") battle(s, ph.enemies, rng, problems, where, finish, abandon);
+  else if (ph.kind === "reward") {
+    reward(new RewardSession(s.run, { kind: "battle", reward: ph.reward } as RewardSource), rng);
+    // 고르는 도중 저장 · 복원해도 이어져요
+    check(s, `${where} 보상 뒤`, problems);
+    s.finishReward();
+  } else if (ph.kind === "shop") {
+    const shop = new ShopSession(s.run);
+    for (let k = 0; k < 6; k++) {
+      const r = rng.int(0, 2);
+      if (r === 0 && shop.offers.length) { const slot = rng.int(0, shop.offers.length - 1); shop.dispatch({ kind: "buy", slot, spirit: rng.pick(s.run.spirits).id }); }
+      else if (r === 1) shop.dispatch({ kind: "heal" });
+      else if (s.run.deck.length) shop.dispatch({ kind: "remove", uid: rng.pick(s.run.deck).uid });
+    }
+    s.leave();
+  } else if (ph.kind === "rest") {
+    const rest = new RestSession(s.run);
+    if (rng.next() < 0.5 && rest.canUpgrade()) rest.dispatch({ kind: "upgrade", uid: rng.pick(rest.upgradable()) });
+    else rest.dispatch({ kind: "rest" });
+    s.leave();
+  } else if (ph.kind === "event") {
+    const ev = new EventSession(s.run, ph.eventId);
+    const opts = ev.event.options.map((_, k) => k).filter((k) => ev.canChoose(k));
+    if (opts.length) ev.choose(rng.pick(opts));
+    const st = ev.step;
+    if (st.kind === "pick") ev.pick(rng.pick(ev.candidates(st.mode)));
+    const st2 = ev.step;
+    if (st2.kind === "cards") { reward(new RewardSession(s.run, { kind: "cards", cardIds: st2.cardIds }), rng); ev.finishCards(); }
+    s.leave();
+  }
 }
 
 export function fuzzRuns(n: number, seed0 = 1): RunFuzzResult {
@@ -101,45 +145,7 @@ export function fuzzRuns(n: number, seed0 = 1): RunFuzzResult {
       phases[ph.kind] = (phases[ph.kind] ?? 0) + 1;
       steps++;
       try {
-        // 엉뚱한 자리의 명령은 던져야 해요
-        if (ph.kind !== "map" && rng.next() < 0.1) { let threw = false; try { s.enter("nope"); } catch { threw = true; } if (!threw) problems.push(`${where}: 지도 밖에서 칸에 들어감`); }
-        if (ph.kind === "map") {
-          for (const id of s.growDue()) {
-            if (rng.next() < 0.3) { s.deferGrow(id); continue; }
-            const open = s.run.evolveChoices(id).filter((c) => c.ok);
-            if (open.length) s.evolve(id, rng.pick(open).evo.branch);
-          }
-          s.enter(rng.pick(s.run.reachable()).id);
-        } else if (ph.kind === "battle") battle(s, ph.enemies, rng, problems, where);
-        else if (ph.kind === "reward") {
-          reward(new RewardSession(s.run, { kind: "battle", reward: ph.reward } as RewardSource), rng);
-          // 고르는 도중 저장 · 복원해도 이어져요
-          check(s, `${where} 보상 뒤`, problems);
-          s.finishReward();
-        } else if (ph.kind === "shop") {
-          const shop = new ShopSession(s.run);
-          for (let k = 0; k < 6; k++) {
-            const r = rng.int(0, 2);
-            if (r === 0 && shop.offers.length) { const slot = rng.int(0, shop.offers.length - 1); shop.dispatch({ kind: "buy", slot, spirit: rng.pick(s.run.spirits).id }); }
-            else if (r === 1) shop.dispatch({ kind: "heal" });
-            else if (s.run.deck.length) shop.dispatch({ kind: "remove", uid: rng.pick(s.run.deck).uid });
-          }
-          s.leave();
-        } else if (ph.kind === "rest") {
-          const rest = new RestSession(s.run);
-          if (rng.next() < 0.5 && rest.canUpgrade()) rest.dispatch({ kind: "upgrade", uid: rng.pick(rest.upgradable()) });
-          else rest.dispatch({ kind: "rest" });
-          s.leave();
-        } else if (ph.kind === "event") {
-          const ev = new EventSession(s.run, ph.eventId);
-          const opts = ev.event.options.map((_, k) => k).filter((k) => ev.canChoose(k));
-          if (opts.length) ev.choose(rng.pick(opts));
-          const st = ev.step;
-          if (st.kind === "pick") ev.pick(rng.pick(ev.candidates(st.mode)));
-          const st2 = ev.step;
-          if (st2.kind === "cards") { reward(new RewardSession(s.run, { kind: "cards", cardIds: st2.cardIds }), rng); ev.finishCards(); }
-          s.leave();
-        }
+        stepRun(s, rng, problems, where, (o) => s.finishBattle(o));
       } catch (e) {
         problems.push(`${where}: 던짐 ${(e as Error).message}`);
         break;

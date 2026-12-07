@@ -17,3 +17,14 @@ describe("판 흐름 퍼즈 (tools/sessionFuzz.ts)", () => {
     expect(Object.keys(r.phases).sort()).toEqual(["battle", "event", "map", "rest", "reward", "shop"]);
   }, 120_000);
 });
+
+describe("게임 흐름 퍼즈 (tools/gameFuzz.ts)", () => {
+  it("판을 여러 번 떠나고 돌아와도(깃들기 · 포기 · 메인으로 · 껐다 켜기 · 저장 실패) 정원과 판 저장이 맞아요", async () => {
+    const { fuzzGames } = await import("./gameFuzz");
+    const r = await fuzzGames(8);
+    expect(r.problems.slice(0, 5)).toEqual([]);
+    expect(r.runs).toBe(40);
+    expect(r.midJoins).toBeGreaterThan(0);
+    expect(r.reloads).toBeGreaterThan(0);
+  }, 120_000);
+});
