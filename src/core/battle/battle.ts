@@ -895,7 +895,9 @@ export class Battle implements Engine {
     for (const s of this.spirits) {
       const st = s.status.hidden;
       if (!st || st.strength === 0) continue;
-      delete s.status.hidden;
+      // 해방 중인 카멜레온은 받아낸 뒤에도 턴 끝까지 숨어 있어요 (0181)
+      if (passivesOf(s).some(([p, v]) => p.keepsHidden?.(s, v))) st.strength = 0;
+      else delete s.status.hidden;
       if (s.downed) continue;
       this.log(`${s.def.name}: 받아냄`);
       const to = st.ref ? this.spirit(st.ref) : s;
@@ -1048,6 +1050,8 @@ export class Battle implements Engine {
 
   markStar(marker: BSpirit, e: BEnemy, n: number) {
     if (e.dead || n <= 0) return;
+    // 해방 중인 별 정령이 있으면 누가 새기든 별이 늘어요 (0181)
+    n = Math.round(n * this.aliveSpirits().reduce((m, s) => Math.max(m, this.passiveMult(s, "starMult")), 1));
     this.addStatus(e, "star", n);
     this.stars.count += n;
     for (const [p, v, s] of allPassives(this)) p.starMarkedAny?.(this, s, v, marker, e);

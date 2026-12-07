@@ -46,6 +46,14 @@ export interface Passive {
   damageMult?: (s: BSpirit, v: number) => number;
   burnMult?: (s: BSpirit, v: number) => number;
   chillMult?: (s: BSpirit, v: number) => number;
+  /** 이 정령이 주는 휘청 배율 */
+  staggerMult?: (s: BSpirit, v: number) => number;
+  /** 아군 누구든 별을 새길 때의 배율 (이 정령이 살아 있는 동안) */
+  starMult?: (s: BSpirit, v: number) => number;
+  /** 이 정령 카드의 품기 장 수 배율 */
+  holdMult?: (s: BSpirit, v: number) => number;
+  /** 숨음이 공격을 받아낸 뒤에도 턴 끝까지 이어지는지 */
+  keepsHidden?: (s: BSpirit, v: number) => boolean;
   /** 누구의 타격이든 기본값에 더하는 값 */
   hitBonusAny?: (b: Engine, s: BSpirit, v: number, attacker: BSpirit, target: BEnemy) => number;
   /** 턴 시작에 방어도를 전부 지키는지 */
@@ -249,6 +257,10 @@ export const RELEASE: Passive = {
   damageMult: (s) => (C.release_damage_mult as Record<string, number>)[s.id] ?? 1,
   burnMult: (s) => (C.release_burn_mult as Record<string, number>)[s.id] ?? 1,
   chillMult: (s) => (C.release_chill_mult as Record<string, number>)[s.id] ?? 1,
+  staggerMult: (s) => (C.release_stagger_mult as Record<string, number>)[s.id] ?? 1,
+  starMult: (s) => (C.release_star_mult as Record<string, number>)[s.id] ?? 1,
+  holdMult: (s) => (C.release_hold_mult as Record<string, number>)[s.id] ?? 1,
+  keepsHidden: (s) => (C.release_keep_hidden as string[]).includes(s.id),
   keepsBlock: (s) => (C.release_keep_block as string[]).includes(s.id),
   taunts: (s) => (C.release_taunt as string[]).includes(s.id),
 };
