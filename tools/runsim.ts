@@ -59,7 +59,19 @@ export interface WhatIf { nojoin?: boolean; cards?: number; foe?: number; mate?:
 
 /** 정예 보상의 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159) */
 export type EquipMode = "default" | "new" | "raise";
-export interface SimOptions { reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf }
+export interface SimOptions { reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
+
+/** 판의 모든 필드(숨은 필드 포함)를 JSON으로 */
+const runShot = (run: Run) => JSON.stringify(run, (_k, v) => (v instanceof Map ? [...v] : v instanceof Rng ? v.state : v));
+
+/** 저장 → JSON → 불러오기로 되살린 판이 원래 판과 같은지. 다르면 처음 다른 필드를 알려 줘요 */
+export function checkSaveRoundTrip(run: Run, where: string) {
+  const back = Run.load(JSON.parse(JSON.stringify(run.save())));
+  if (runShot(back) === runShot(run)) return;
+  const a = JSON.parse(runShot(run)) as Record<string, unknown>, b = JSON.parse(runShot(back)) as Record<string, unknown>;
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  throw new Error(`${where}: 저장으로 되살린 판이 달라요 (${keys.join(", ")})`);
+}
 export const BOT_KINDS: BotKind[] = ["basic", "smart", "search"];
 
 /** 판 단위 판단: 보상 · 이벤트 · 카드 빼기 */
@@ -315,8 +327,10 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
   if (!joined && joinAt === 0) join();
   for (let guard = 0; guard < 30 * run.lastAct; guard++) {
     if (!joined && run.act === 1 && (run.current?.floor ?? 0) >= joinAt!) join();
+    if (sim.checkSave) checkSaveRoundTrip(run, `시드 ${seed} ${run.act}막 ${run.current?.floor ?? 0}층`);
     const node = pickNode(run, rng, sim.path);
     run.enter(node);
+    if (sim.checkSave) checkSaveRoundTrip(run, `시드 ${seed} ${run.act}막 ${node.floor}층 ${node.type} 들어감`);
     nodes[node.type] = (nodes[node.type] ?? 0) + 1;
     if (node.type === "battle" || node.type === "elite" || node.type === "boss") {
       const enc = run.pickEncounter(node.type);
