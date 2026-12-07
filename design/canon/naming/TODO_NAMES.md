@@ -17,6 +17,11 @@
 | 불여우 | 피해 +50%, 화상 2배 | 여우불 | 꼬리 불꽃 | 요화(妖火) | Foxfire / Tail Blaze |
 | 유리 도롱뇽 | 단일 공격을 도맡고 방어도 유지 | 유리 성벽 | 불변의 비늘 | 달군 유리 | Glass Wall / Unbreaking Scale |
 | 안개 고양이 | 냉기 2배 | 흰 안개 | 서리 안개 | 안개 속 눈 | White Mist / Frost Haze |
+| 산양 | 휘청 2배 (0181) | 지진 뿔 | 용암 돌진 | 땅울림 | Quake Horn / Groundswell |
+| 별 정령 | 아군이 새기는 별 2배 (0181) | 별비 | 은하 | 별자리 | Starfall / Constellation |
+| 진주조개 | 품기 장 수 2배 (0181) | 깊은 품 | 물때 | 진주 바다 | Deep Embrace / Tidecall |
+| 카멜레온 | 턴 끝까지 숨음 (0181) | 무지갯빛 | 보호색 | 빛 숨김 | Prism Veil / Camouflage |
+- 넷은 0181(작업 가정)로 효과를 넣으며 후보를 더했어요. 추천은 1안이에요.
 - 메모: 해방 이름과 성체 희귀 카드 이름(불사의 숨결·유리 성채·만년설)은 같은 세계관 어휘에서 나오면 좋아요. 세계관(S3) 시안을 고른 뒤 같이 확정하는 걸 추천해요.
 
 ## 2. 적 이름 (14, 1막) — 정함 (0076 7번, 디렉터 판단 · Lucy 위임 2026-11-16)
@@ -119,3 +124,58 @@
 
 ## 5. 정령 어원·모티프 칸 (`spirits.json` `etym`, `motif`)
 Lucy의 아트·모티프 메모 자리예요. 비워 둬요.
+
+## 6. 영어 용어 (`src/data/locales/en/terms.json`, 55 + 게임 이름)
+영어 효과문(`textEn.ts`)이 이 낱말을 써요. 아직 `TODO_NAME`이라 영어 화면에는 `[burn]`처럼 보여요. 장르에서 흔한 일반 낱말을 1안으로 두고, 세계관 말씨를 2안으로 두었어요. **추천은 1안**(처음 하는 사람이 바로 알아요). 게임 이름(`gameTitle`)은 브랜딩이라 여기 넣지 않았어요.
+
+| id | 뜻 (한국어 화면 낱말이 있으면 그것) | 1안 | 2안 |
+| --- | --- | --- | --- |
+| burn | 화상 | Burn | Scorch |
+| chill | 냉기 | Chill | Frost |
+| freeze | 빙결 | Freeze | Frostbind |
+| vuln | 취약 | Vulnerable | Exposed |
+| weak | 약화 | Weak | Sapped |
+| thorns | 반격 | Thorns | Retort |
+| taunt | 도발 | Taunt | Draw Fire |
+| empower | 기세 | Momentum | Vigor |
+| block | 방어도 | Block | Guard Points |
+| wall | 벽 | Wall | Bulwark |
+| exhaust | 소멸 | Exhaust | Vanish |
+| persist | 지속 | Lasting | Persist |
+| hold | 품기 | Hold | Cradle |
+| fall | 낙하 | Starfall | Fall |
+| charge | 차징 | Charge | Wind-up |
+| break | 브레이크 | Break | Interrupt |
+| opening | 허점 | Opening | Gap |
+| gap | 틈 | Breach | Lull |
+| weakness | 약점 | Weakness | Weak Spot |
+| front | 앞열 | Front | Vanguard |
+| release | 해방 | Unleash | Release |
+| downed | 쓰러짐 | Downed | Fainted |
+| star | 별 | Star | Starmark |
+| stagger | 휘청 | Stagger | Reel |
+| ready | 받아치기 | Counter | Riposte |
+| combo | 연계 | Combo | Chain |
+| mana | 마력 | Mana | Energy |
+| power | 파워 | Power | Might |
+| guard | 가드 | Guard | Ward |
+| focus | 포커스 | Focus | Spirit |
+| garden | 정원 | Garden | Grove |
+| spirit | 정령 | Spirit | Sprite |
+| personality | 성격 | Temperament | Nature |
+| resonance | 공명 | Resonance | Attunement |
+| branch | 갈래 | Path | Branch |
+| exp | 경험 | EXP | Growth |
+| codex | 도감 | Bestiary | Codex |
+| glossary | 용어 모음 | Glossary | Terms |
+| discharge | 방전 | Discharge | Static Field |
+| expedition | 탐험 | Expedition | Journey |
+| element.fire / water / forest / wind | 불 · 물 · 숲 · 바람 | Fire · Water · Forest · Wind | Flame · Tide · Wood · Gale |
+| element.light / earth / electric / ice | 빛 · 땅 · 전기 · 얼음 | Light · Earth · Lightning · Ice | Radiance · Stone · Spark · Frost |
+| element.shadow / none | 그림자 · 무속성 | Shadow · Neutral | Shade · Plain |
+| stage.baby / adult / awakened | 유체 · 성체 · 각성체 | Young · Grown · Awakened | Sprout · Mature · Ascended |
+| trait.reflect / haste | 거친 특성 둘 | Reflecting · Hasty | Mirrored · Swift |
+
+- `mana`는 한국어 화면이 칸(슬롯)으로 보여요. 영어도 기호만 쓰면 낱말이 거의 안 나와요.
+- 2안 `focus = Spirit`는 정령(spirit)과 겹쳐서 1안을 추천해요.
+- 고르면 `terms.json`을 바꾸고 `pnpm test`(영어 효과문 스냅샷)를 다시 찍어요.
