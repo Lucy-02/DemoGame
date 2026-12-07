@@ -10,7 +10,7 @@ interface Numbers {
   sc: (v: number, k: "power" | "guard" | "focus") => number;
   dmg: (v: number) => number;
   amt: (v: number, kind: "burn" | "chill" | "heal") => number;
-  times: (v: number, kind: "stagger" | "hold") => number;
+  times: (v: number, kind: "stagger" | "hold" | "star") => number;
   main: (v: number) => number;
 }
 
@@ -164,7 +164,7 @@ const EN: { [K in OpId]: (op: OpOf<K>, x: Ctx) => string } = {
   starlight: (op, x) => `${nextHits(x, op.hits, "mark")} 1 ${T("star")} on the enemy hit.`,
   starAim: (op, x) => `${allyWho(x)} next hit marks ${op.value} ${T("star")} on the enemy hit.`,
   starsToHitBonus: (op, x) => `Remove all ${T("star")} from all enemies. ${allyWho(x)} next hit deals ${op.value} more damage for each ${T("star")} removed.`,
-  star: (op, x) => lines(`Mark ${op.value} ${T("star")}${x.foe}.`, op.ifStarred && `Does not mark enemies without a ${T("star")}.`),
+  star: (op, x) => lines(`Mark ${x.times(op.value, "star")} ${T("star")}${x.foe}.`, op.ifStarred && `Does not mark enemies without a ${T("star")}.`),
   clearStars: (_op, x) => `Remove all ${T("star")} from ${x.enemies ? (x.target === "allEnemies" ? "all enemies" : "the target") : "all enemies"}.`,
   starThresholdCut: (op) => `${cap(T("fall"))} needs ${op.value} fewer ${T("star")} for this combat.`,
   fallNow: () => `Remove all ${T("star")} from all enemies. Pick a ${T("fall")} now and add it to your hand.`,

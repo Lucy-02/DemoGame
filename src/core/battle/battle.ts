@@ -1051,10 +1051,15 @@ export class Battle implements Engine {
   markStar(marker: BSpirit, e: BEnemy, n: number) {
     if (e.dead || n <= 0) return;
     // 해방 중인 별 정령이 있으면 누가 새기든 별이 늘어요 (0181)
-    n = Math.round(n * this.aliveSpirits().reduce((m, s) => Math.max(m, this.passiveMult(s, "starMult")), 1));
+    n = Math.round(n * this.starMult());
     this.addStatus(e, "star", n);
     this.stars.count += n;
     for (const [p, v, s] of allPassives(this)) p.starMarkedAny?.(this, s, v, marker, e);
+  }
+
+  /** 별 배율: 살아 있는 정령 가운데 가장 큰 starMult. 누가 새기든 같아요 (0181) */
+  starMult(): number {
+    return this.aliveSpirits().reduce((m, s) => Math.max(m, this.passiveMult(s, "starMult")), 1);
   }
 
   /** 낙하 카드의 주인: 낙하 카드의 전용 정령이 파티에 살아 있을 때 */

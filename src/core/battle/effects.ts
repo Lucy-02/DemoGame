@@ -455,7 +455,7 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
       }
     },
     describe: (op, t) => [{
-      to: t.foe, core: `별을 ${op.value} 새기`,
+      to: t.foe, core: `별을 ${t.times(op.value, "star")} 새기`,
       after: op.ifStarred ? `별이 없는 적에게는 새기지 ${polite("않")}.` : undefined,
     }],
   },

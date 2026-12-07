@@ -20,7 +20,7 @@ export interface CasterStats {
 }
 
 /** 효과 종류별 배율: 전투의 damageMult · burnMult · chillMult · healMult · staggerMult · holdMult */
-export type CastMult = Partial<Record<"damage" | "burn" | "chill" | "heal" | "stagger" | "hold", number>>;
+export type CastMult = Partial<Record<"damage" | "burn" | "chill" | "heal" | "stagger" | "hold" | "star", number>>;
 
 /** 타격 수치: 실제 타격처럼 (기본값 + 기세) × 파워 × 피해 배율을 마지막에 한 번만 반올림해요 */
 export const castDamage = (v: number, st: CasterStats) => round((((v + (st.empower ?? 0)) * st.power) / C.stat_base) * (st.mult?.damage ?? 1));

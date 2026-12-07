@@ -79,11 +79,12 @@ describe("둘째 물결 정령의 해방 (0181)", () => {
     expect(run(true).others).toBe(0);
   });
 
-  it("해방 중 카드 효과문은 휘청 · 품기 숫자도 배율만큼 보여요", () => {
+  it("해방 중 카드 효과문은 휘청 · 품기 · 별 숫자도 배율만큼 보여요", () => {
     const base = { power: C.stat_base, guard: C.stat_base, focus: C.stat_base };
     const horns = describeCard(cardDef("locked_horns"), base), embrace = describeCard(cardDef("embrace"), base);
     expect(describeCard(cardDef("locked_horns"), { ...base, mult: { stagger: 2 } })).not.toBe(horns);
     expect(describeCard(cardDef("embrace"), { ...base, mult: { hold: 2 } })).not.toBe(embrace);
     expect(describeCard(cardDef("locked_horns"), { ...base, mult: { damage: 1 } })).toBe(horns);
+    expect(describeCard(cardDef("stardust"), { ...base, mult: { star: 2 } })).toContain("별을 2");
   });
 });
