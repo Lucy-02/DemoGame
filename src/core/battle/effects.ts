@@ -547,7 +547,7 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
       ctx.b.hold.thisTurn += n;
       ctx.b.log(`이번 턴 끝에 ${n}장 품기`);
     },
-    describe: (op) => [{ to: "", core: `이번 턴 끝에 손에 남은 카드를 ${op.value}장 품` }],
+    describe: (op, t) => [{ to: "", core: `이번 턴 끝에 손에 남은 카드를 ${t.times(op.value, "hold")}장 품` }],
   },
   blockHeldOwners: {
     resolve(ctx, op) {
@@ -577,7 +577,7 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
         } else if (ctx.b.inOpening(e, ctx.b.now)) ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.value));
       }
     },
-    describe: (op) => [{ to: "", core: `허점 창에 닿으면 대상이 휘청을 ${op.value} 받`, after: `차징 중인 적이면 브레이크하고 휘청을 ${op.onBreak} ${polite("주")}.` }],
+    describe: (op, t) => [{ to: "", core: `허점 창에 닿으면 대상이 휘청을 ${t.times(op.value, "stagger")} 받`, after: `차징 중인 적이면 브레이크하고 휘청을 ${t.times(op.onBreak, "stagger")} ${polite("주")}.` }],
   },
   staggerIfOpening: {
     resolve(ctx, op) {
@@ -585,15 +585,15 @@ export const EFFECTS: { [K in OpId]: EffectHandler<K> } = {
       for (const e of ctx.enemies) if (!e.dead && ctx.b.inOpening(e, ctx.b.now)) ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.value + solo));
     },
     describe: (op, t) => [{
-      to: "", core: `허점 창에 닿으면 ${t.foeOf === "모든 적의" ? "허점 창에 든 적이 모두" : "대상이"} 휘청을 ${op.value} 받`,
-      after: op.solo ? `적이 하나뿐이면 휘청을 ${op.solo} 더 ${polite("받")}.` : undefined,
+      to: "", core: `허점 창에 닿으면 ${t.foeOf === "모든 적의" ? "허점 창에 든 적이 모두" : "대상이"} 휘청을 ${t.times(op.value, "stagger")} 받`,
+      after: op.solo ? `적이 하나뿐이면 휘청을 ${t.times(op.solo, "stagger")} 더 ${polite("받")}.` : undefined,
     }],
   },
   staggerIfStaggered: {
     resolve(ctx, op) {
       for (const e of ctx.enemies) if (!e.dead && statusN(e, "stagger") > 0) ctx.b.addStatus(e, "stagger", staggerOf(ctx, op.value));
     },
-    describe: (op) => [{ to: "", core: `대상이 휘청 중이면 휘청을 ${op.value} 더 받` }],
+    describe: (op, t) => [{ to: "", core: `대상이 휘청 중이면 휘청을 ${t.times(op.value, "stagger")} 더 받` }],
   },
   timeCutNext: {
     immediate: true,

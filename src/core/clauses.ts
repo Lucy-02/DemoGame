@@ -61,6 +61,8 @@ export interface TextContext {
   dmg: (v: number) => number;
   /** 포커스로 보정한 화상 · 냉기 · 회복 수치 (그 효과의 배율 포함) */
   amt: (v: number, kind: "burn" | "chill" | "heal") => number;
+  /** 능력치를 따르지 않는 수치에 그 효과의 배율만 (휘청 · 품기, 해방 0181) */
+  times: (v: number, kind: "stagger" | "hold") => number;
   /** 카드의 주 수치: 첫 호출에만 성장분을 더해요 */
   main: (v: number) => number;
 }

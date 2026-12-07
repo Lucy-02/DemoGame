@@ -10,6 +10,7 @@ interface Numbers {
   sc: (v: number, k: "power" | "guard" | "focus") => number;
   dmg: (v: number) => number;
   amt: (v: number, kind: "burn" | "chill" | "heal") => number;
+  times: (v: number, kind: "stagger" | "hold") => number;
   main: (v: number) => number;
 }
 
@@ -179,17 +180,17 @@ const EN: { [K in OpId]: (op: OpOf<K>, x: Ctx) => string } = {
   afterglow: (op, x) => `If your ${T("wall")} breaks this turn, gain ${x.sc(op.value, "guard")} ${T("wall")} ${T("block")} at the start of next turn.`,
   ricochet: (op) => `Return ${pct(op.pct)}% of the damage your ${T("wall")} blocked this turn to the attacking enemy.`,
   tempered: (op) => `The ${T("wall")} you gain next turn increases by ${pct(op.pct)}% of the damage your ${T("wall")} blocked this turn.`,
-  hold: (op) => `At the end of this turn, ${T("hold")} ${plural(op.value, "card")} left in your hand.`,
+  hold: (op, x) => `At the end of this turn, ${T("hold")} ${plural(x.times(op.value, "hold"), "card")} left in your hand.`,
   blockHeldOwners: (op, x) => `All allies with a ${T("hold")} card in your hand gain ${x.sc(x.main(op.value), "guard")} ${T("block")}.`,
   highTide: () => `${cap(T("hold"))} cards returning next turn have their base time halved.`,
   growOnHold: (op) => `Whenever this card is ${T("hold")}, its numbers increase by ${op.value} for this combat.`,
-  ram: (op) => `If it lands in an ${T("opening")}, the target receives ${op.value} ${T("stagger")}. If the enemy is in ${T("charge")}, ${T("break")} it and apply ${op.onBreak} ${T("stagger")}.`,
+  ram: (op, x) => `If it lands in an ${T("opening")}, the target receives ${x.times(op.value, "stagger")} ${T("stagger")}. If the enemy is in ${T("charge")}, ${T("break")} it and apply ${x.times(op.onBreak, "stagger")} ${T("stagger")}.`,
   staggerIfOpening: (op, x) =>
     lines(
-      `If it lands in an ${T("opening")}, ${x.target === "allEnemies" ? `all enemies in an ${T("opening")} receive` : "the target receives"} ${op.value} ${T("stagger")}.`,
-      op.solo && `If there is only one enemy, it receives ${op.solo} more ${T("stagger")}.`,
+      `If it lands in an ${T("opening")}, ${x.target === "allEnemies" ? `all enemies in an ${T("opening")} receive` : "the target receives"} ${x.times(op.value, "stagger")} ${T("stagger")}.`,
+      op.solo && `If there is only one enemy, it receives ${x.times(op.solo, "stagger")} more ${T("stagger")}.`,
     ),
-  staggerIfStaggered: (op) => `If the target has ${T("stagger")}, it receives ${op.value} more ${T("stagger")}.`,
+  staggerIfStaggered: (op, x) => `If the target has ${T("stagger")}, it receives ${x.times(op.value, "stagger")} more ${T("stagger")}.`,
   timeCutNext: (op) => `This spirit's next card takes ${op.value}ms less time.`,
   blockPerStaggered: (op, x) => `Gain ${x.sc(x.main(op.value), "guard")} ${T("block")} for each enemy with ${T("stagger")}.`,
   breakCharging: () => `${cap(T("break"))} all enemies in ${T("charge")}.`,

@@ -1,7 +1,8 @@
 // 둘째 물결 정령의 해방 (0181, 작업 가정): 산양 휘청 ×2 · 별 정령 별 ×2 · 진주조개 품기 ×2 · 카멜레온 턴 끝까지 숨음
 import { describe, expect, it } from "vitest";
 import { Battle, statusN, type BCard } from "./battle";
-import { cardDef } from "./data";
+import { C, cardDef } from "./data";
+import { describeCard } from "./text";
 import { Rng } from "./rng";
 import { Run } from "./run";
 
@@ -76,5 +77,13 @@ describe("둘째 물결 정령의 해방 (0181)", () => {
     expect(run(false).cham).toBe(1);
     expect(run(true).cham).toBe(2);
     expect(run(true).others).toBe(0);
+  });
+
+  it("해방 중 카드 효과문은 휘청 · 품기 숫자도 배율만큼 보여요", () => {
+    const base = { power: C.stat_base, guard: C.stat_base, focus: C.stat_base };
+    const horns = describeCard(cardDef("locked_horns"), base), embrace = describeCard(cardDef("embrace"), base);
+    expect(describeCard(cardDef("locked_horns"), { ...base, mult: { stagger: 2 } })).not.toBe(horns);
+    expect(describeCard(cardDef("embrace"), { ...base, mult: { hold: 2 } })).not.toBe(embrace);
+    expect(describeCard(cardDef("locked_horns"), { ...base, mult: { damage: 1 } })).toBe(horns);
   });
 });

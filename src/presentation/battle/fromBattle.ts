@@ -378,7 +378,7 @@ function amountOf(b: Battle, e: BEnemy, a: EnemyAction): string {
 /** 이 정령의 카드 숫자를 계산할 값: 능력치와 배율. 실제 타격과 같은 값을 써요 */
 function castStats(b: Battle, s: BSpirit): CardStats {
   const st = Object.fromEntries(STAT_IDS.map((k) => [k, b.stat(s, k)])) as Record<StatId, number>;
-  return { ...st, mult: { damage: b.passiveMult(s, "damageMult"), burn: b.passiveMult(s, "burnMult"), chill: b.passiveMult(s, "chillMult"), heal: b.passiveMult(s, "healMult") } };
+  return { ...st, mult: { damage: b.passiveMult(s, "damageMult"), burn: b.passiveMult(s, "burnMult"), chill: b.passiveMult(s, "chillMult"), heal: b.passiveMult(s, "healMult"), stagger: b.passiveMult(s, "staggerMult"), hold: b.passiveMult(s, "holdMult") } };
 }
 
 /** planned: 이미 놓은 카드면 그 자리. 숫자는 카드가 재생될 때의 값이에요 (놓아 둔 해방이 먼저 켜지면 해방 배율까지) */
