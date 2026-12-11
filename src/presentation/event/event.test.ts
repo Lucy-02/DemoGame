@@ -132,7 +132,7 @@ describe("이벤트 덱 고르기 줄", () => {
     const s = eventSession("ev_resonance");
     s.run.spirit(s.run.frontId).equipment.push({ id: "bone_sword", resonance: 1 });
     const items = eventChoices(s, eventLanes(s));
-    expect(items[0].faces.length).toBeGreaterThan(0);
+    expect(items[0].faces?.length ?? 0).toBeGreaterThan(0);
     expect(items[0].note).toBe(s.event.options[0].desc);
     expect(items[1].note).toBeUndefined();
   });

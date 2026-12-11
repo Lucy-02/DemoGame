@@ -75,6 +75,8 @@ export class GameSession {
   private saveErrorListeners: (() => void)[] = [];
   /** 듣는 곳이 생기기 전에 저장을 못 쓴 적이 있나 (켤 때 다시 쓰기가 실패한 경우) */
   private saveErrorPending = false;
+  /** 쓰지 못한 판 기록 줄. 다시 저장할 때 덧붙여요 */
+  private unsavedLog: RunLogEntry[] = [];
 
   private constructor(
     readonly garden: GardenSession,
@@ -304,6 +306,10 @@ export class GameSession {
   retrySave() {
     this.write(SAVE_KEYS.garden, this.garden.snapshot());
     if (this._run && this.runText) this.write(SAVE_KEYS.run, this.runText);
+    // 못 쓴 판 기록도 다시 덧붙여요
+    const unsaved = this.unsavedLog;
+    this.unsavedLog = [];
+    for (const entry of unsaved) this.logRun(entry);
   }
 
   /** 기다리는 저장이 모두 끝나면 풀려요 (시험·종료 전) */
@@ -345,7 +351,13 @@ export class GameSession {
     this.queue(async () => {
       // 깨진 기록은 버리고, 옛 줄(v1)은 그대로 둬요
       const log = readRunLog(await store.read(SAVE_KEYS.runLog));
-      await store.write(SAVE_KEYS.runLog, JSON.stringify([...log, entry].slice(-RUN_LOG_MAX)));
+      try {
+        await store.write(SAVE_KEYS.runLog, JSON.stringify([...log, entry].slice(-RUN_LOG_MAX)));
+      } catch (e) {
+        // 다시 저장(retrySave)할 때 이 줄도 다시 덧붙여요 (게임 흐름 퍼즈에서 찾음)
+        this.unsavedLog.push(entry);
+        throw e;
+      }
     });
   }
 
