@@ -143,5 +143,12 @@ export function eventProblems(event: unknown, actCount: number): string[] {
     const ok = Array.isArray(e.requires) && e.requires.every((c) => typeof c === "object" && c !== null && oneOf(EVENT_CONDITIONS, (c as Row).type));
     need(ok, `requires에 모르는 조건이 있어요`);
   }
+  // 조건이 안 맞으면 아무 일도 없는 결과는 그 조건을 같이 적어요 (선택지가 빈말이 되지 않게)
+  const conds = new Set(Array.isArray(e.requires) ? (e.requires as Row[]).map((c) => c?.type) : []);
+  const types = new Set((Array.isArray(e.options) ? (e.options as Row[]) : []).flatMap((o) => (Array.isArray(o?.outcome) ? (o.outcome as Row[]).map((x) => x?.type) : [])));
+  for (const [type, cond] of Object.entries(OUTCOME_NEEDS)) need(!types.has(type) || conds.has(cond), `${type} 결과에는 requires ${cond}가 있어야 해요`);
   return out;
 }
+
+/** 이 결과는 이 조건이 맞을 때만 뜻이 있어요 */
+const OUTCOME_NEEDS: Record<string, (typeof EVENT_CONDITIONS)[number]> = { raiseResonance: "canRaise", branchCards: "branchOpen", convertNode: "nextBattle" };

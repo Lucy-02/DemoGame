@@ -12,18 +12,19 @@ const run = (seed = 1) => new Run({ seed, frontId: "fire_fox", adult: false, unl
 describe("이벤트 풀 (0177)", () => {
   afterEach(() => useEvents(REAL_EVENTS));
 
-  it("지금 이벤트는 새 필드 없이 모든 막에서 나오고, 한 판에서 다 볼 때까지 겹치지 않아요", () => {
+  it("나올 수 있는 이벤트는 한 판에서 다 볼 때까지 겹치지 않아요", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const r = run(seed);
-      const ids = REAL_EVENTS.map(() => r.pickEvent().id);
-      expect(new Set(ids).size).toBe(REAL_EVENTS.length);
+      const allowed = REAL_EVENTS.filter((e) => r.eventAllowed(e));
+      const ids = allowed.map(() => r.pickEvent().id);
+      expect(new Set(ids).size).toBe(allowed.length);
     }
   });
 
   it("풀이 바닥나면 다시 채우고, 바로 앞 이벤트는 이어서 안 나와요", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const r = run(seed);
-      const first = REAL_EVENTS.map(() => r.pickEvent().id);
+      const first = REAL_EVENTS.filter((e) => r.eventAllowed(e)).map(() => r.pickEvent().id);
       const next = r.pickEvent().id;
       expect(next).not.toBe(first[first.length - 1]);
       expect(r.seenEvents).toEqual([next]);

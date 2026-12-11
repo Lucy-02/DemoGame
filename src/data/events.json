@@ -38,5 +38,30 @@
     "options": [
       { "label": "재를 뒤진다", "desc": "덱에서 카드 1장을 골라 강화합니다.", "outcome": [{ "type": "upgradeCard" }] },
       { "label": "새순을 지킨다", "desc": "모든 정령의 최대 HP가 2 늘어납니다.", "outcome": [{ "type": "maxHpAll", "value": 2 }] }
+    ] },
+  { "id": "ev_resonance", "title": "울리는 바위", "text": "두드리면 맑게 우는 바위가 길가에 서 있어요.", "requires": [{ "type": "canRaise" }],
+    "options": [
+      { "label": "장비를 바위에 댄다", "desc": "지닌 장비 하나의 공명을 1 올립니다. 모든 정령이 피해를 4 입습니다.", "outcome": [{ "type": "raiseResonance" }, { "type": "damageAll", "value": 4 }] },
+      { "label": "바위를 깎아 간다", "desc": "골드를 30 얻습니다.", "outcome": [{ "type": "gold", "value": 30 }] }
+    ] },
+  { "id": "ev_clearing", "title": "고요한 빈터", "text": "바람 한 점 없는 빈터에 햇살이 고르게 내려앉아요.",
+    "options": [
+      { "label": "앞장선 정령이 수련한다", "desc": "앞열 정령이 경험을 30 얻습니다.", "outcome": [{ "type": "expFront", "value": 30 }] },
+      { "label": "모두 함께 쉰다", "desc": "모든 정령이 경험을 10 얻습니다.", "outcome": [{ "type": "expAll", "value": 10 }] }
+    ] },
+  { "id": "ev_footprints", "title": "두 갈래 발자국", "text": "흙 위에 같은 발자국이 두 갈래로 갈라져 이어져요.", "requires": [{ "type": "branchOpen" }],
+    "options": [
+      { "label": "흔적을 따라간다", "desc": "정령 하나의 갈래 카드 2장 중 1장을 골라 덱에 넣습니다.", "outcome": [{ "type": "branchCards" }] },
+      { "label": "흙 속을 뒤진다", "desc": "골드를 35 얻습니다.", "outcome": [{ "type": "gold", "value": 35 }] }
+    ] },
+  { "id": "ev_signpost", "title": "무너진 이정표", "text": "쓰러진 이정표 둘레로 돌무더기가 길을 반쯤 막고 있어요.", "requires": [{ "type": "nextBattle" }],
+    "options": [
+      { "label": "길을 다진다", "desc": "다음 층 전투 칸 하나가 휴식 칸으로 바뀝니다.", "outcome": [{ "type": "convertNode", "to": "rest" }] },
+      { "label": "거친 길로 튼다", "desc": "다음 층 전투 칸 하나가 정예 칸으로 바뀝니다. 골드를 40 얻습니다.", "outcome": [{ "type": "convertNode", "to": "elite" }, { "type": "gold", "value": 40 }] }
+    ] },
+  { "id": "ev_still_pool", "title": "기운이 고인 웅덩이", "text": "웅덩이에 이 지역 큰 정령의 기운이 엷게 고여 있어요.",
+    "options": [
+      { "label": "기운을 머금는다", "desc": "이번 막 보스전 첫 턴에 모든 정령이 방어도를 8 얻습니다.", "outcome": [{ "type": "bossStartBlock", "value": 8 }] },
+      { "label": "물을 마신다", "desc": "모든 정령이 최대 HP의 20%만큼 회복합니다.", "outcome": [{ "type": "healPct", "value": 0.2 }] }
     ] }
 ]
