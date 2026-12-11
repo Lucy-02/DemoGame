@@ -1,6 +1,7 @@
 import { C, CARDS, ENCOUNTERS, EQUIPMENT, EVENTS, GROWTH, PERSONALITIES, SPIRITS, canUpgradeCard, cardDef, enemyDef, equipDef, partyScale, upgradedId } from "./data";
 import { rerollsOf, toRunSpirit, type Garden } from "./garden";
 import { addDeed, canEvolve, evolve, evolveChoices, freshSpirit, gainExp, isCardUnlocked, spiritAt, spiritUnlocks, type BattleTier, type EvolveCheck } from "./growth";
+import type { Battle } from "./battle/battle";
 import { Rng } from "./rng";
 import { equipSlots, maxHpOf, resonanceLimit, resonanceOf } from "./stats";
 import { ENEMY_TRAITS } from "./types";
@@ -101,9 +102,14 @@ export interface RunSave {
   strongEliteMet?: boolean;
   bossPeeked?: boolean;
   bossGapBonus?: number;
+  /** 이번 막 보스전 첫 턴에 얻는 방어도 (이벤트). 예전 저장에는 없어요 */
+  bossStartBlock?: number;
   removals: number;
   bossDefeated: boolean;
 }
+
+/** 이벤트 카드 보상에서 보여 주는 장수 */
+export const EVENT_CARD_CHOICES = 3;
 
 export const FLOORS = 5; // 보스 전 층 수. 보스는 FLOORS + 1층
 const COLS = 4;
@@ -134,6 +140,7 @@ export class Run {
   /** 이벤트로 얻은 표시 (0079): 보스의 큰 차징 미리 보기, 보스전 첫 틈이 길어지는 턴 수 */
   bossPeeked = false;
   bossGapBonus = 0;
+  bossStartBlock = 0;
   /** 이번 런에서 상점 카드 빼기를 쓴 횟수 (0049 4절: 쓸 때마다 값이 올라요) */
   removals = 0;
   bossDefeated = false;
@@ -206,6 +213,7 @@ export class Run {
     this.strongEliteMet = false;
     this.bossPeeked = false;
     this.bossGapBonus = 0;
+    this.bossStartBlock = 0;
   }
 
   /** 저장용 값. JSON으로 바꿔도 돼요 */
@@ -215,7 +223,7 @@ export class Run {
       version: RUN_SAVE_VERSION, opts: copy(this.opts), rng: this.rng.state,
       spirits: copy(this.spirits), deck: copy(this.deck), received: copy(this.received), nextUid: this.nextUid,
       gold: this.gold, frontId: this.frontId, map: copy([...this.map.values()]), current: this.current?.id ?? null, visited: [...this.visited],
-      act: this.act, fights: this.fights, strongElement: this.strongElement, recentEncounters: [...this.recentEncounters], seenEvents: [...this.seenEvents], normalBattles: this.normalBattles, strongEliteMet: this.strongEliteMet, bossPeeked: this.bossPeeked, bossGapBonus: this.bossGapBonus,
+      act: this.act, fights: this.fights, strongElement: this.strongElement, recentEncounters: [...this.recentEncounters], seenEvents: [...this.seenEvents], normalBattles: this.normalBattles, strongEliteMet: this.strongEliteMet, bossPeeked: this.bossPeeked, bossGapBonus: this.bossGapBonus, bossStartBlock: this.bossStartBlock,
       removals: this.removals, bossDefeated: this.bossDefeated, rerolls: this.rerolls,
     };
   }
@@ -244,6 +252,7 @@ export class Run {
     run.strongEliteMet = s.strongEliteMet ?? false;
     run.bossPeeked = s.bossPeeked ?? false;
     run.bossGapBonus = s.bossGapBonus ?? 0;
+    run.bossStartBlock = s.bossStartBlock ?? 0;
     run.removals = s.removals;
     run.bossDefeated = s.bossDefeated;
     run.rerolls = s.rerolls;
@@ -466,8 +475,77 @@ export class Run {
       }
     } else if (o.type === "peekBossCharge") this.bossPeeked = true;
     else if (o.type === "extendBossGap") this.bossGapBonus += o.turns;
+    else if (o.type === "bossStartBlock") this.bossStartBlock += o.value;
+    else if (o.type === "convertNode") this.convertNextNode(o.to);
     else return false;
     return true;
+  }
+
+  /**
+   * 이벤트 결과 하나를 판에 적용해요. 덱에서 카드를 고르는 결과(빼기 · 강화 · 복제)는 고른 카드가 있어야 해서 이벤트 세션이 맡아요.
+   * 카드를 골라 받을 차례면 보여 줄 카드 id들을 돌려줘요 (카드 보상 · 갈래 카드)
+   */
+  applyOutcome(o: EventOutcome): string[] | undefined {
+    switch (o.type) {
+      case "healPct": this.healAllPct(o.value); break;
+      case "gold": this.gold = Math.max(0, this.gold + o.value); break;
+      case "damageAll": for (const s of this.spirits) s.hp = Math.max(1, s.hp - o.value); break;
+      case "damageFront": { const s = this.spirit(this.frontId); s.hp = Math.max(1, s.hp - o.value); break; }
+      case "maxHpAll": for (const s of this.spirits) { s.maxHpBonus += o.value; s.hp = Math.min(maxHpOf(s), s.hp + o.value); } break;
+      case "cardReward": return this.rollCards(EVENT_CARD_CHOICES, C.reward.rarity_normal, o.rarity).map((c) => c.id);
+      case "branchCards": return this.rollBranchCards();
+      case "expFront": this.setSpirit(gainExp(this.spirit(this.frontId), o.value)); break;
+      case "expAll": for (const s of this.spirits) this.setSpirit(gainExp(s, o.value)); break;
+      case "raiseResonance": {
+        const r = this.raisable()[0];
+        if (r) { const after = this.withResonance(r.spirit, r.equipId); this.setSpirit({ ...this.spirit(r.spirit), equipment: after.equipment, hp: after.hp }); }
+        break;
+      }
+      case "removeCard": case "upgradeCard": case "duplicateCard": throw new Error(`덱에서 고르는 결과는 이벤트 세션에서: ${o.type}`);
+      default: this.applyMark(o);
+    }
+    return undefined;
+  }
+
+  /** 다음 층의 일반 전투 칸 가운데 지금 칸에서 갈 수 있는 것 */
+  private nextBattleNodes(): MapNode[] {
+    return this.reachable().filter((n) => n.type === "battle");
+  }
+
+  private convertNextNode(to: "rest" | "elite") {
+    const pool = this.nextBattleNodes();
+    if (!pool.length) return;
+    const n = this.rng.pick(pool);
+    n.type = to;
+    if (to === "elite") n.trait = this.rng.pick(ENEMY_TRAITS);
+  }
+
+  /** 이 정령이 지금 받을 수 있는 갈래 카드 (갈래 순서대로 묶음). 갈래를 정했거나 갈래 하나라도 카드가 없으면 빈 목록 */
+  private branchOffers(s: RunSpirit): CardDef[][] {
+    if (s.branch) return [];
+    const evos = GROWTH.evolutions.filter((e) => e.spirit === s.id && e.from === s.stage && e.branch);
+    const pool = CARDS.filter((c) => c.spirit === s.id && c.branch && (c.obtain ?? "reward") === "reward" && this.isUnlocked(c));
+    const groups = evos.map((e) => pool.filter((c) => c.branch === e.branch));
+    return groups.length > 1 && groups.every((g) => g.length) ? groups : [];
+  }
+
+  /** 갈래를 아직 정하지 않았고 갈래 카드를 받을 수 있는 정령 */
+  private branchOpenSpirits(): RunSpirit[] {
+    return this.spirits.filter((s) => this.branchOffers(s).length > 0);
+  }
+
+  /** 갈래 카드: 정령 하나를 뽑아 그 정령의 갈래마다 카드 한 장씩 */
+  private rollBranchCards(): string[] {
+    const open = this.branchOpenSpirits();
+    if (!open.length) return [];
+    return this.branchOffers(this.rng.pick(open)).map((g) => this.rng.pick(g).id);
+  }
+
+  /** 판의 표시를 전투에 붙여요: 보스전 첫 틈 (0079), 보스전 첫 턴 방어도. 전투를 연 바로 뒤에 불러요 */
+  markBattle(b: Battle) {
+    b.firstGapBonus = this.battleGapBonus();
+    const block = this.current?.type === "boss" ? this.bossStartBlock : 0;
+    if (block > 0) for (const s of b.aliveSpirits()) b.gainBlock(s, block);
   }
 
   /** 미리 본 보스의 큰 차징: 이름과 차징을 시작하는 턴. 미리 보지 않았으면 null */
@@ -510,6 +588,9 @@ export class Run {
   private meets(c: EventCondition): boolean {
     switch (c.type) {
       case "hasEquip": return this.spirits.some((s) => s.equipment.length > 0);
+      case "canRaise": return this.raisable().length > 0;
+      case "branchOpen": return this.branchOpenSpirits().length > 0;
+      case "nextBattle": return this.nextBattleNodes().length > 0;
     }
   }
 

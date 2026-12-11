@@ -1,9 +1,9 @@
 // 이벤트 세션: 선택지 하나를 고르면 그 결과를 판에 적용해요 (0046 이벤트). 결과 적용은 화면이 아니라 여기서만 해요.
 // 덱에서 카드를 골라야 하는 결과(빼기 · 강화 · 복제)는 카드를 고르고 확인해야 선택지 전체가 적용돼요. 고르기 전에는 물러날 수 있어요.
-// 카드 보상(cardReward)은 나머지 결과를 적용한 뒤 보상 화면으로 넘겨요(주인이 정해지지 않은 카드 묶음, RewardSession "cards").
-// 새 결과 타입은 apply의 switch에 한 줄, 고르기가 필요하면 PICK에 한 줄 더하면 돼요.
-import { C, canUpgradeCard, cardDef, eventDef } from "../core/data";
-import { Run } from "../core/run";
+// 카드 보상(cardReward) · 갈래 카드(branchCards)는 나머지 결과를 적용한 뒤 보상 화면으로 넘겨요(RewardSession "cards").
+// 덱 고르기가 아닌 결과는 `Run.applyOutcome`이 적용해요(자동 플레이와 같은 길). 고르기가 필요하면 PICK에 한 줄 더하면 돼요.
+import { canUpgradeCard, cardDef, eventDef } from "../core/data";
+import { EVENT_CARD_CHOICES, Run } from "../core/run";
 import { maxHpOf } from "../core/stats";
 import type { DeckPickOutcome, EventDef, EventOutcome } from "../core/types";
 
@@ -34,8 +34,7 @@ export interface EventPreview {
   pick?: DeckPickOutcome;
 }
 
-/** 카드 보상에서 보여 주는 장수 */
-export const EVENT_CARD_CHOICES = 3;
+export { EVENT_CARD_CHOICES };
 
 const PICK: readonly DeckPickOutcome[] = ["removeCard", "upgradeCard", "duplicateCard"];
 const pickOf = (outs: readonly EventOutcome[]) => outs.find((o): o is Extract<EventOutcome, { type: DeckPickOutcome }> => PICK.includes(o.type as DeckPickOutcome))?.type;
@@ -71,8 +70,8 @@ export class EventSession {
     const outs = this.event.options[i].outcome;
     // 판을 통째로 복사해 결과를 적용해 보고 차이를 읽어요. 카드 보상과 덱 고르기는 고른 뒤에 정해져서 빼요
     const trial = Run.load(this.run.save());
-    apply(trial, outs.filter((o) => o.type !== "cardReward" && !PICK.includes(o.type as DeckPickOutcome)));
-    const out: EventPreview = { hp: {}, maxHp: {}, cards: outs.some((o) => o.type === "cardReward"), pick: pickOf(outs) };
+    apply(trial, outs.filter((o) => o.type !== "cardReward" && o.type !== "branchCards" && !PICK.includes(o.type as DeckPickOutcome)));
+    const out: EventPreview = { hp: {}, maxHp: {}, cards: outs.some((o) => o.type === "cardReward" || o.type === "branchCards"), pick: pickOf(outs) };
     if (trial.gold !== this.run.gold) out.gold = { from: this.run.gold, to: trial.gold };
     for (const s of this.run.spirits) {
       const t = trial.spirit(s.id);
@@ -115,21 +114,15 @@ export class EventSession {
   }
 }
 
-/** 결과를 차례로 적용해요. 카드 보상을 뽑았으면 그 카드 id들을 돌려줘요 */
+/** 결과를 차례로 적용해요. 카드를 고를 차례면 그 카드 id들을 돌려줘요 */
 function apply(run: Run, outs: readonly EventOutcome[], uid?: number): string[] | undefined {
   let cards: string[] | undefined;
   for (const o of outs) {
     switch (o.type) {
-      case "healPct": run.healAllPct(o.value); break;
-      case "gold": run.gold = Math.max(0, run.gold + o.value); break;
-      case "damageAll": for (const s of run.spirits) s.hp = Math.max(1, s.hp - o.value); break;
-      case "damageFront": { const s = run.spirit(run.frontId); s.hp = Math.max(1, s.hp - o.value); break; }
-      case "maxHpAll": for (const s of run.spirits) { s.maxHpBonus += o.value; s.hp = Math.min(maxHpOf(s), s.hp + o.value); } break;
-      case "cardReward": cards = run.rollCards(EVENT_CARD_CHOICES, C.reward.rarity_normal, o.rarity).map((c) => c.id); break;
       case "removeCard": if (uid !== undefined) run.removeCard(uid); break;
       case "upgradeCard": if (uid !== undefined && canUpgradeCard(cardDef(run.deck.find((c) => c.uid === uid)!.cardId))) run.upgradeCard(uid); break;
       case "duplicateCard": if (uid !== undefined) run.duplicateCard(uid); break;
-      default: run.applyMark(o);
+      default: { const got = run.applyOutcome(o); if (got) cards = got; }
     }
   }
   return cards;

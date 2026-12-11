@@ -38,16 +38,16 @@ describe("이벤트 선택지 판", () => {
     for (const e of EVENTS) for (const o of e.options) expect(o.label).not.toMatch(/요[.?]?$|\(.\)/);
   });
 
-  it("칩으로 못 보이는 효과만 효과문을 그대로 보여요", () => {
+  it("칩 · 얼굴로 못 보이는 효과가 있을 때만 효과문을 그대로 보여요", () => {
+    const shown = ["gold", "cardReward", "removeCard", "upgradeCard", "duplicateCard", "healPct", "damageAll", "damageFront", "maxHpAll"];
     for (const e of EVENTS) {
       const { items } = choicesOf(e.id);
       items.forEach((c, i) => {
         const o = e.options[i];
-        if (c.note) {
-          expect(c.note).toBe(o.desc);
-          expect(c.fx.length + (c.faces?.length ?? 0)).toBe(0);
-        }
-        if (c.fx.length || c.faces?.length) expect(c.note).toBeUndefined();
+        const hidden = o.outcome.some((x) => !shown.includes(x.type));
+        if (c.note) expect(c.note).toBe(o.desc);
+        if (hidden) expect(c.note).toBe(o.desc);
+        else if (c.fx.length || c.faces?.length) expect(c.note).toBeUndefined();
       });
     }
   });
@@ -127,4 +127,14 @@ describe("이벤트 덱 고르기 줄", () => {
   it("고른 카드를 확인하는 버튼은 행동 이름이에요 (`확인` 금지)", () => {
     expect(Object.values(PICK_CONFIRM)).toEqual(["빼기", "강화", "복제"]);
   });
+
+  it("칩 · 얼굴로 못 보이는 결과가 섞이면 효과문을 함께 보여요 (공명 + 피해)", () => {
+    const s = eventSession("ev_resonance");
+    s.run.spirit(s.run.frontId).equipment.push({ id: "bone_sword", resonance: 1 });
+    const items = eventChoices(s, eventLanes(s));
+    expect(items[0].faces?.length ?? 0).toBeGreaterThan(0);
+    expect(items[0].note).toBe(s.event.options[0].desc);
+    expect(items[1].note).toBeUndefined();
+  });
 });
+
