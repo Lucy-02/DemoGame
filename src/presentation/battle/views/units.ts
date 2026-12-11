@@ -17,7 +17,7 @@ import { inlineLine, lineBox, measure, type Span } from "../../style/text";
 import type { RichText } from "../../tooltip/content";
 import { faceKey, preloadFaces } from "../../faces";
 import { miniSlotNode, preloadEquipArt } from "../../run/equip";
-import { drawAllyArt } from "../allyArt";
+import { allyBody } from "../body";
 import { drawEnemyArt, preloadEnemyArt } from "../enemyArt";
 import { enemySpots, type EnemySpot } from "../enemyLayout";
 import { preloadSpiritArt } from "../../spiritArt";
@@ -45,7 +45,9 @@ const WEAK_ON_ICON = Math.round(I.weak.icon * I.weak.on.scale);
 export function preloadUnits(scene: Phaser.Scene, vm: BattleVM) {
   preloadFaces(scene);
   const statuses = (list: StatusVM[]) => list.forEach((s) => loadIcon(scene, s.icon, I.status.icon));
+  // 정령 얼굴(정보판 · 손패 묶음)은 일러스트에서 잘라요. 몸 그림은 몸 그림 층이 불러요
   preloadSpiritArt(scene, vm.allies.filter((a) => a.stage).map((a) => a.face));
+  allyBody.preload(scene, vm.allies.map((a) => ({ id: a.face, stage: a.stage })));
   for (const a of vm.allies) {
     statuses(a.statuses);
     a.statuses.forEach((s) => loadIcon(scene, s.icon, TIP.unit.stat.icon));
@@ -811,7 +813,8 @@ export function drawAlly(scene: Phaser.Scene, a: AllyVM, i: number, pv: UnitPrev
   const bodyX = cx - ALLY.body.w / 2, bodyTop = ALLY.feet - ALLY.body.h;
   if (pv.lit) glow(scene, bodyX, bodyTop, ALLY.body.w, ALLY.body.h, 0, true);
   const art = gather(scene, 0, 0, () => {
-    if (!(a.stage && ALLY.art.stages.includes(a.stage) && drawAllyArt(scene, a.face, a.stage, cx, ALLY.feet, ALLY.body, ALLY.art))) placeholderArt(scene, bodyX, bodyTop, ALLY.body.w, ALLY.body.h, P.ink3);
+    // 몸 그림은 층(battle/body)이 그려요. 그릴 것이 없으면 빈 상자
+    if (!allyBody.draw(scene, { id: a.face, stage: a.stage, cx, feet: ALLY.feet, box: ALLY.body })) placeholderArt(scene, bodyX, bodyTop, ALLY.body.w, ALLY.body.h, P.ink3);
   });
   // 쓰러진 아군은 그림이 흐려요 (0086)
   if (a.hp <= 0) art.setAlpha(tokens.provisional.motion.hit.down.alpha);
