@@ -41,4 +41,15 @@ describe("runsim", () => {
       for (const f of r.fights) expect(f.hpLost).toBeLessThanOrEqual(1);
     }
   });
+
+  it("휴식 표: 늘 강화로 돌면 휴식 칸에서 HP를 채우지 않고, 같은 시드라도 판이 갈라져요", () => {
+    const party = ["fire_fox", "glass_salamander", "magma_ibex"];
+    const seed = [...Array(40).keys()].find((s) => (simulateRun(s, "smart", party, false, {}, undefined, 2).nodes.rest ?? 0) > 0)!;
+    const heal = simulateRun(seed, "smart", party, false, {}, undefined, 2, false, { rest: "heal" });
+    const base = simulateRun(seed, "smart", party, false, {}, undefined, 2);
+    const up = simulateRun(seed, "smart", party, false, {}, undefined, 2, false, { rest: "upgrade" });
+    expect(base).toEqual(heal);
+    expect(up).not.toEqual(heal);
+  });
 });
+
