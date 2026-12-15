@@ -7,7 +7,7 @@
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
 //   --jobs N  판을 N개 코어로 나눠 돌려요(결과는 같음, search 봇에 써요)
 //   파티 표: --parties [--start-pool] 셋 파티 전부(시작 풀 안만)를 완주율 순으로 (막 수 기본 5)
-//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
+//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --equipment (첫 정예 장비별 완주율) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
 //   규칙을 바꾸지 않고 미리 재 보기: --whatif swap,noskipgold,earlyfights,upgraded,offer:3,start:3,winheal:10 (아래 WhatIf)
 // 봇은 실력이 다른 셋이에요. 숫자는 절댓값이 아니라 봇 사이 · 바꾸기 전후 비교로 읽어요 (`design/canon/BALANCE_BASELINE.md` 7절).
 //   basic  공격 카드부터 내고 보상은 아무거나 (골든 테스트와 같은 봇)
@@ -144,7 +144,7 @@ export interface RunSimResult {
   grew: { act: number; floor: number; id: string; to: Stage }[];
   atBoss: { act: number; level: number; exp: number; stages: Stage[] }[];
   /** 정예 장비 보상 (0159): 막, 공명을 올릴 수 있었나, 올렸나 */
-  equips: { act: number; canRaise: boolean; raised: boolean }[];
+  equips: { act: number; id: string; canRaise: boolean; raised: boolean; given: boolean }[];
   /** 끝났을 때 지닌 장비의 공명 (장비마다) */
   resonances: number[];
   /** 끝난 칸의 종류 (클리어면 boss) */
@@ -307,7 +307,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       const raisable = run.canRaiseRewardResonance(reward) ? run.raisable() : [];
       const mode = sim.equip ?? "default";
       const raise = raisable.length > 0 && (mode === "raise" || (mode === "default" && gains.length === 0));
-      equips.push({ act: run.act, canRaise: raisable.length > 0, raised: raise });
+      equips.push({ act: run.act, id: equipId, canRaise: raisable.length > 0, raised: raise, given: false });
       if (raise) {
         // 전용 무기가 먼저예요 (기술 카드가 자라요)
         const pick = raisable.find((r) => equipDef(r.equipId).owner) ?? rng.pick(raisable);
@@ -318,6 +318,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       } else {
         // 받을 수 있는 정령 중 하나에게. 칸이 꽉 찼으면 먼저 지닌 것을 내려놓아요
         const taker = rng.pick(gains.length ? gains : takers);
+        equips[equips.length - 1].given = true;
         run.giveRewardEquipment(reward, taker.id, run.needsReplace(equipId, taker.id) ? taker.equipment[0].id : undefined);
       }
     }
@@ -497,6 +498,24 @@ function encounterTable(s: Setup) {
   }
 }
 
+/**
+ * 장비 표: 판의 첫 정예 장비 보상으로 무엇이 나왔는지는 운이라, 그 장비를 받은 판끼리 다섯 막 완주율을 견줘요 (짝짓지 않은 무작위 비교).
+ * 공명을 올리거나 넘긴 판은 빼요.
+ */
+function equipTable(s: Setup) {
+  const rs = runAll(s);
+  const by = new Map<string, RunSimResult[]>();
+  for (const r of rs) {
+    const first = r.equips[0];
+    if (first?.given) by.set(first.id, [...(by.get(first.id) ?? []), r]);
+  }
+  const met = [...by.values()].flat();
+  console.log(`\n첫 정예 장비 (n=${s.n}, 받은 판 ${met.length}, 그 판들의 클리어 ${winRate(met)})`);
+  for (const [id, xs] of [...by].sort((a, z) => z[1].filter((r) => r.won).length / z[1].length - a[1].filter((r) => r.won).length / a[1].length)) {
+    console.log(`  ${id.padEnd(24)} ${String(xs.length).padStart(5)}판  클리어 ${winRate(xs)}`);
+  }
+}
+
 /** 끝난 층 표 (P1-04): 진 판이 막 · 층마다 얼마나 되는지. 보스는 8층이에요 */
 function floorTable(s: Setup) {
   const rs = runAll(s);
@@ -666,6 +685,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
       if (flags.has("--resonance")) resonanceTable(setup);
       if (flags.has("--events")) eventTable(setup);
       if (flags.has("--encounters")) encounterTable(setup);
+      if (flags.has("--equipment")) equipTable(setup);
     }
   }
 }
