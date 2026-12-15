@@ -95,7 +95,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
     run(b, e, a) {
       const v = a.value + e.ramp * a.step;
       e.ramp++;
-      for (const s of b.pickTargets(a.target)) b.addStatus(s, "burn", v);
+      for (const s of b.pickTargets(a.target, e)) b.addStatus(s, "burn", v);
     },
   },
   attackRamp: {

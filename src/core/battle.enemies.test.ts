@@ -278,6 +278,27 @@ describe("무작위 대상은 턴 시작에 정해요 (0128)", () => {
     expect(b.slots[0].aim).toHaveLength(a.hits);
   });
 
+  it("빙결로 앞 행동이 뒤 행동을 넘어가도 뽑아 둔 대상은 그 행동을 따라가요", () => {
+    const b = battle(["storm_hawk"]);
+    const hawk = b.enemies[0];
+    // 한 턴에 두 번 움직이는 매: 쪼기(무작위) 뒤에 날갯짓(HP가 가장 낮은 아군)
+    b.slots[0].at = 1200;
+    b.slots.push({ uid: hawk.uid, at: 2300, done: false });
+    expect(b.moveQueue(hawk).map((q) => q.move.name)).toEqual(["쪼기", "날갯짓"]);
+    const aimed = b.slots[0].aim!;
+    expect(aimed).toHaveLength(1);
+    b.freezeEnemy(hawk);
+    // 늦춘 칸이 뒤로 가면 앞 칸이 쪼기를 맡아요. 쪼기의 대상도 그 칸으로 옮겨 와요
+    const first = b.slots.filter((x) => !x.done).sort((x, y) => x.at - y.at)[0];
+    expect(b.moveQueue(hawk)[0].move.name).toBe("쪼기");
+    expect(first.aim).toEqual(aimed);
+    const before = new Map(b.spirits.map((s) => [s.id, s.hp]));
+    const want = b.forecast().lost;
+    b.endTurn();
+    b.drain();
+    for (const s of b.spirits) expect(before.get(s.id)! - s.hp, s.id).toBe(want.get(s.id) ?? 0);
+  });
+
   it("뽑아 둔 정령이 먼저 쓰러지면 앞열이 맞아요", () => {
     const b = battle(["wisp"]);
     const other = b.spirits.find((s) => s.id !== b.frontId)!;

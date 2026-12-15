@@ -5,7 +5,7 @@ import * as Phaser from "phaser";
 import { ELEMENT_NAME, ROLE_NAME, personalityDef, spiritDef } from "../../core/data";
 import type { Stage } from "../../core/types";
 import { tokens } from "../../design/tokens";
-import { spiritArt, spiritArtFile } from "../spiritArt";
+import { spiritArt, spiritArtFile, spiritStageFile } from "../spiritArt";
 import { FONT_STACK } from "../style/fonts";
 import { cleanEdges } from "./edges";
 import { BEAT, EVO } from "./layout";
@@ -59,7 +59,8 @@ export class EvolutionScene extends Phaser.Scene {
     const load = (k: string, f: () => void) => { if (!this.textures.exists(k)) f(); };
     load(this.key("from"), () => this.load.image(this.key("from"), spiritArtFile(id, from)));
     load(this.key("to"), () => this.load.image(this.key("to"), spiritArtFile(id, to)));
-    load(this.key("stage"), () => this.load.image(this.key("stage"), spiritArtFile(id, to).replace(`${to}.webp`, "background.webp")));
+    const stageFile = spiritStageFile(id);
+    if (stageFile) load(this.key("stage"), () => this.load.image(this.key("stage"), stageFile));
     load(`evo:el:${def.element}`, () => this.load.svg(`evo:el:${def.element}`, `assets/ui/icons/el-${def.element}.svg`, { width: 512, height: 512 }));
     load(`evo:role:${def.role}`, () => this.load.svg(`evo:role:${def.role}`, `assets/ui/icons/role-${def.role}.svg`, { width: 256, height: 256 }));
     // 배경이 없는 정령은 무대 없이 틀어요
