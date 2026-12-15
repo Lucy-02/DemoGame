@@ -106,6 +106,7 @@ src/presentation/battle/
   views/backdrop.ts            배경: 막의 그림이 있으면 그걸, 없으면 방사 그라데이션 + 바닥
   views/topbar.ts, order.ts    위치·시스템 버튼, 행동 순서 띠
   views/units.ts               아군·적(그림 자리, 그림자, 발밑 정보 묶음 "캡슐 막대 V1": HP 막대 + 기호 칩 줄, 의도 알약). drawAlly/drawEnemy → { bounds, info, marks, bottom, intent? }. 가리키면 drawUnitTip(유닛 풀이)·drawMarkTip(기호 한 줄 풀이)·drawAllyPulse(깎일 구간 깜빡임)·drawIntent(이어진 의도 밝게)
+  body/                        아군 정령 몸 그림 층. layer.ts = 약속(preload · draw, 없으면 빈 상자), illustration.ts = 지금 층(일러스트, 0109), index.ts = 쓰는 층 고르기. 그림 방식(Spine 등)이 정해지면 새 층을 만들어 index.ts만 바꿔요. 그림자 · 정보 묶음 · 재생 모션은 units.ts · unitMotion.ts 몫이라 그대로예요
   guide.ts, views/guide.ts     첫 판 안내 (0088): 첫 판의 첫 전투에서 카드 놓기 → 차징 → 턴 종료를 테 하나로 한 번씩 짚어요. flow.ts가 phase.first일 때 guide를 넘겨요
   views/hand.ts                손패: 묶음·카드·얼굴, 호버 상호작용. createHand(scene, hand, onHover?) → { setHover(key|null, instant?) }
 src/presentation/card/
