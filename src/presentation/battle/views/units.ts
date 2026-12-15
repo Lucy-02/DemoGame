@@ -327,7 +327,8 @@ const text = (t: string, sz: string, color: string, extra: Partial<Node> = {}): 
 const num = (n: number, sz: string, color: string, extra: Partial<Node> = {}): Node => text(String(n), sz, color, { ink: true, ...extra });
 
 /** 기호 풀이의 설명: 용어 사전의 첫 문장 (0102) */
-const SUB = Object.fromEntries(TERMS.map((t) => [t.id, t.what]));
+/** 용어 사전 풀이의 첫 문장 (읽는 순간의 언어) */
+const SUB = new Proxy({} as Record<string, string | undefined>, { get: (_t, id) => TERMS.find((t) => t.id === id)?.what });
 
 /** 기호 한 줄 풀이 (.mt): 제목(이름 + 수) · 설명 */
 export interface MarkTip {
