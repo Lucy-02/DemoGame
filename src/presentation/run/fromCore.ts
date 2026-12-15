@@ -8,7 +8,7 @@ import type { CardDef, CardOp, DeckCard, EquipTier, RunEquip, RunSpirit, Stage }
 import { cardArtOf } from "../card/art";
 import type { CardRarity, CardVM, CardValueVM, RichText } from "../card/viewmodel";
 import { ELEMENT_ICON, ROLE_ICON, type FaceId } from "../faces";
-import { TEXT_TERMS } from "../glossary/terms";
+import { textTerms } from "../glossary/terms";
 import { spiritArt } from "../spiritArt";
 import { COPY } from "./copy";
 import { STAT_IDS, type EquipChipVM, type EquipSheetVM, type EquipStatId, type EquipVM, type LaneVM, type StatId } from "./viewmodel";
@@ -17,11 +17,18 @@ import { STAT_IDS, type EquipChipVM, type EquipSheetVM, type EquipStatId, type E
 const WINDOW_OF: Record<string, FaceId> = { fire: "fire", water: "jelly" };
 const windowOf = (spiritId: string): FaceId => WINDOW_OF[spiritDef(spiritId).element] ?? "star";
 
+/** 효과문 자르기 식: 언어(용어 목록)마다 한 번 만들어요. 영어 용어 이름은 `[burn]`처럼 대괄호가 있을 수 있어 이스케이프해요 */
+const splitters = new Map<string, { terms: readonly string[]; split: RegExp }>();
+function splitter() {
+  const terms = textTerms(), key = terms.join("|");
+  let s = splitters.get(key);
+  if (!s) splitters.set(key, (s = { terms, split: new RegExp(`(\\d+|${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`) }));
+  return s;
+}
 /** 효과문에서 숫자는 강조, 용어는 밑줄로 (TEXT_RULES). 용어 목록은 용어 사전에서 읽어요 (0102) */
-const TERMS = TEXT_TERMS;
-const SPLIT = new RegExp(`(\\d+|${TERMS.join("|")})`);
 export function richText(text: string): RichText {
-  return text.split(SPLIT).filter(Boolean).map((t) => (/^\d+$/.test(t) ? { text: t, strong: true } : TERMS.includes(t) ? { text: t, term: true } : { text: t }));
+  const { terms, split } = splitter();
+  return text.split(split).filter(Boolean).map((t) => (/^\d+$/.test(t) ? { text: t, strong: true } : terms.includes(t) ? { text: t, term: true } : { text: t }));
 }
 
 /** 카드 수치판 기호 (임시: 효과 → 기호 표가 정본으로 정해지면 거기서 읽어요). 숫자가 있는 효과만 실어요 */

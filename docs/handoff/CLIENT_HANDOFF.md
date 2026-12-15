@@ -86,7 +86,7 @@
 - 새 문구를 더하면 영어 칸도 더해요. `l10n.test.ts`가 한글이 든 칸의 영어가 빠졌는지 봐요. 영어 문구는 초안이에요(Lucy 확인 전).
 - 효과문: 한국어는 `battle/effects.ts`의 describe, 영어는 `src/core/textEn.ts`(카드 · 지속 · 장비 · 대표 카드 바뀜)예요. 같은 수치 계산을 받아요. 효과를 더하면 두 곳 다 써요(타입이 영어 칸 빠짐을 잡아요).
 - 이름(게임 이름 · 용어 · 속성 · 단계 · 특성)은 Lucy가 정해요. 영어 용어는 `src/data/locales/en/terms.json`에 `TODO_NAME`으로 두고, 화면에는 `[burn]`처럼 보여요. 카드 · 장비 이름은 `locales/<lang>/cards.json` · `equipment.json`.
-- 개발 판에서 `?locale=en`으로 봐요. 아직 영어로 안 옮긴 것: 용어 사전(`glossary/terms.ts`), 적 행동 이름(적 행동 풀이 문장은 `enemy-actions.ts`의 `textEn`), 정령 · 성격 이름, `copy.ts` 밖에 남은 몇 줄, 언어 고르기 설정.
+- 개발 판에서 `?locale=en`으로 봐요. 아직 영어로 안 옮긴 것: 적 행동 이름(풀이 문장은 `enemy-actions.ts`의 `textEn`, 용어 풀이는 `glossary/terms.ts`의 `EN`), 정령 · 성격 이름, `copy.ts` 밖에 남은 몇 줄, 언어 고르기 설정.
 
 ---
 

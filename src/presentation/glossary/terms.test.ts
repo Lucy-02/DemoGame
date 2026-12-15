@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TERMS, TEXT_TERMS, termBody, termOfIcon } from "./terms";
+import { TERMS, textTerms, termBody, termOfIcon } from "./terms";
 
 const ICONS = new Set(JSON.parse(readFileSync("public/assets/ui/icons/index.json", "utf8")) as string[]);
 
@@ -23,8 +23,27 @@ describe("용어 사전", () => {
     }
   });
 
+  it("영어로 바꾸면 모든 용어의 이름 · 풀이가 영어예요 (이름은 정하기 전이면 [id])", async () => {
+    const { setLocale } = await import("../../core/data");
+    const { EN_TERM_IDS } = await import("./terms");
+    expect([...EN_TERM_IDS].sort()).toEqual(TERMS.map((t) => t.id).sort());
+    setLocale("en");
+    try {
+      for (const t of TERMS) {
+        for (const s of [t.name, t.what, ...(t.when ? [t.when] : [])]) expect(/[가-힣]/.test(s), `${t.id}: ${s}`).toBe(false);
+        expect(termBody(t), t.id).toMatch(/\.$/);
+      }
+      const { richText } = await import("../run/fromCore");
+      const burn = TERMS.find((t) => t.id === "burn")!.name;
+      expect(richText(`Apply 3 ${burn}.`)).toContainEqual({ text: burn, term: true });
+    } finally {
+      setLocale("ko");
+    }
+    expect(TERMS.find((t) => t.id === "burn")!.name).toBe("화상");
+  });
+
   it("효과문에서 밑줄을 긋는 용어는 그대로예요", () => {
-    expect([...TEXT_TERMS].sort()).toEqual(["화상", "냉기", "취약", "약화", "도발", "반격", "소멸", "빙결", "브레이크", "방어도"].sort());
+    expect([...textTerms()].sort()).toEqual(["화상", "냉기", "취약", "약화", "도발", "반격", "소멸", "빙결", "브레이크", "방어도"].sort());
   });
 });
 
