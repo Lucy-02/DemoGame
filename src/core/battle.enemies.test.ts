@@ -311,4 +311,66 @@ describe("무작위 대상은 턴 시작에 정해요 (0128)", () => {
     b.drain();
     expect(front.hp).toBeLessThan(hp);
   });
+
+  it("같은 턴에 앞선 적이 뽑아 둔 정령을 쓰러뜨리면 뒤의 적은 앞열을 치고, 미리보기도 그렇게 봐요", () => {
+    const b = battle(["wisp", "wisp"]);
+    const other = b.spirits.find((s) => s.id !== b.frontId)!;
+    const front = b.spirit(b.frontId);
+    for (const x of b.slots) x.aim = [other.id];
+    other.hp = 1;
+    other.block = 0;
+    const want = b.forecast();
+    expect(want.hit.get(front.id)).toBe(b.enemyDmgPreview(b.enemies[1], 3));
+    const before = new Map(b.spirits.map((s) => [s.id, s.hp]));
+    b.endTurn();
+    b.drain();
+    expect(other.downed).toBe(true);
+    expect(before.get(front.id)! - front.hp).toBe(want.lost.get(front.id));
+  });
+
+  it("앞열까지 쓰러졌으면 남은 정령 중 첫째가 맞아요", () => {
+    const b = battle(["wisp"]);
+    const [front, ...rest] = [b.spirit(b.frontId), ...b.spirits.filter((s) => s.id !== b.frontId)];
+    const [aimed, last] = rest;
+    b.slots[0].aim = [aimed.id];
+    for (const s of [front, aimed]) {
+      s.hp = 0;
+      s.downed = true;
+    }
+    const hp = last.hp;
+    b.endTurn();
+    b.drain();
+    expect(last.hp).toBeLessThan(hp);
+  });
+});
+
+describe("턴 끝 아군 화상도 받을 피해에 들어가요", () => {
+  it("이미 붙은 화상은 막기를 뚫고 받을 피해 · 깎일 HP에 그대로 더해져요", () => {
+    const b = battle(["wisp"]);
+    b.slots[0].aim = [b.frontId];
+    const front = b.spirit(b.frontId);
+    const other = b.spirits.find((s) => s.id !== b.frontId)!;
+    b.addStatus(other, "burn", 4);
+    other.block = 10;
+    const f = b.forecast();
+    expect(f.hit.get(other.id)).toBe(4);
+    expect(f.lost.get(other.id)).toBe(4);
+    expect(f.hit.get(front.id)).toBe(b.enemyDmgPreview(b.enemies[0], 3));
+    const hp = other.hp;
+    b.endTurn();
+    expect(hp - other.hp).toBe(4);
+  });
+
+  it("재생 중에 적이 붙인 화상도 그 턴 끝에 들어가요", () => {
+    // 불 조각: 첫 행동이 불티(아군 모두 화상)
+    const b = battle(["ember_shard"]);
+    expect(b.moveQueue(b.enemies[0])[0].move.name).toBe("불티");
+    const f = b.forecast();
+    const hp = new Map(b.spirits.map((s) => [s.id, s.hp]));
+    b.endTurn();
+    for (const s of b.spirits) {
+      expect(f.hit.get(s.id), s.id).toBeGreaterThan(0);
+      expect(hp.get(s.id)! - s.hp, s.id).toBe(f.lost.get(s.id));
+    }
+  });
 });

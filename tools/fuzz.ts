@@ -93,7 +93,6 @@ export function fuzz(seeds: number, stages: Stage[] = ["baby", "adult", "awakene
         if (b.result !== "ongoing") break;
         // 3. 미리 돌려 본 받을 피해 = 실제
         const fc = b.forecast();
-        const hadBurn = b.spirits.some((s) => (s.status.burn?.n ?? 0) > 0);
         const hp = new Map(b.aliveSpirits().map((s) => [s.id, s.hp + s.block]));
         const hpOnly = new Map(b.aliveSpirits().map((s) => [s.id, s.hp]));
         const ev0 = b.events.length;
@@ -103,9 +102,8 @@ export function fuzz(seeds: number, stages: Stage[] = ["baby", "adult", "awakene
         turns++;
         invariants(b, where, problems);
         const crit = evs.some((e) => e.k === "damage" && (e as { crit?: boolean }).crit);
-        // 아군 화상은 턴 끝 걸음이라 받을 피해 미리보기에 안 들어가요(행동자 없는 걸음으로 따로 보여요). 화상이 낀 턴은 빼요
-        const burnt = hadBurn || b.spirits.some((s) => (s.status.burn?.n ?? 0) > 0) || evs.some((e) => e.k === "status" && e.ref.side === "s" && /화상/.test(e.text));
-        if (!lucky && !crit && !burnt && b.result === "ongoing") {
+        // 턴 끝 아군 화상도 미리보기에 들어가요. 화상이 낀 턴도 같이 봐요
+        if (!lucky && !crit && b.result === "ongoing") {
           checked++;
           for (const [id, h] of hpOnly) {
             const real = h - b.spirit(id).hp;
