@@ -26,6 +26,12 @@ export interface SpiritArt {
 const key = (id: string, stage: Stage) => `spirit:${id}:${stage}:body`;
 export const spiritArtFile = (id: string, stage: Stage) => `assets/spirits/${id.replaceAll("_", "-")}/${stage}.webp`;
 
+/** 진화 무대 배경(background.webp)이 있는 정령. 없는 파일을 부르면 개발 서버가 콘솔 오류를 남겨서 미리 알아 둬요 (spiritArt.test.ts가 폴더와 맞춰 봐요) */
+export const SPIRIT_STAGE_BG: ReadonlySet<string> = new Set(["flash", "glass_salamander", "kelp_seahorse", "magma_ibex", "mirage", "mirror_peacock", "mist_cat", "night_owl", "pearl_oyster", "prism_chameleon", "rain_frog", "river_otter", "rune", "shadow_moth"]);
+
+/** 진화 무대 배경 파일. 없으면 undefined */
+export const spiritStageFile = (id: string) => (SPIRIT_STAGE_BG.has(id) ? `assets/spirits/${id.replaceAll("_", "-")}/background.webp` : undefined);
+
 export function spiritArt(id: string, stage: Stage): SpiritArt | undefined {
   const frame = FRAMES[id]?.[stage];
   if (!frame) return undefined;

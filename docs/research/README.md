@@ -8,6 +8,7 @@
 | 주제 | 노트 | 결론이 있는 곳 |
 | --- | --- | --- |
 | 첫 공개 데모의 업계 표준 (온보딩 · 소리 · 설정 · 접근성) | `docs/research/2026-11-17-demo-standards.md` | 0084 · 0087 · 0088 · 0090 |
+| 셋 파티 35개 균형 (0180 뒤, smart · search) | `docs/research/2026-12-07-party-balance-survey.md` | 데이터 그대로 (0179 · 0180) |
 | 코어 디자인 워크플로, 내러티브, 경쟁작과 훅 | `docs/archive/research/core-design/` R1 ~ R3 | 0026 · 0031 |
 | 카드 이름, 효과 문구, 플레이어 호칭, 섹션별 글 규칙 | `docs/archive/research/core-design/` R4 ~ R6 | 0018 · 0022 · 0030 |
 | 메타 진행 사례, 전투 균형, 시뮬레이션 기법, 봇 신뢰도 | `docs/archive/research/meta-balance/` | 0053 · 0020 |

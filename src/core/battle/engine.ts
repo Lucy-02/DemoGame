@@ -10,7 +10,7 @@ export interface HurtOptions {
   attacker?: BEnemy;
 }
 
-export type MultHook = "healMult" | "supportMult" | "damageMult" | "burnMult" | "chillMult";
+export type MultHook = "healMult" | "supportMult" | "damageMult" | "burnMult" | "chillMult" | "staggerMult" | "starMult" | "holdMult";
 
 /** 효과 핸들러 · 상태 표 · 지속 효과가 쓰는 규칙 원시 동작. `Battle`이 구현해요. */
 export interface Engine {

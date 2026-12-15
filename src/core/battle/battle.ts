@@ -424,8 +424,11 @@ export class Battle implements Engine {
   /** 지금 행동을 없애고 다음 패턴으로 넘겨요 */
   private skipMove(e: BEnemy, reason: "break" | "cancel") {
     const move = this.currentMove(e);
-    const slot = this.slots.find((x) => x.uid === e.uid && !x.done);
-    if (slot) slot.done = true;
+    const pending = this.pendingSlots(e);
+    const aims = pending.map((x) => x.aim);
+    if (pending[0]) pending[0].done = true;
+    // 없앤 것은 지금 행동이에요. 남은 칸은 다음 행동들의 대상을 이어받아요 (0128)
+    pending.slice(1).forEach((x, i) => (x.aim = aims[i + 1]));
     e.carryAt = null;
     e.charging = false;
     e.patternIdx++;
@@ -455,7 +458,10 @@ export class Battle implements Engine {
 
   delayEnemy(e: BEnemy, d: number, why: string) {
     this.addStatus(e, "delayed", 1);
-    const slot = this.slots.find((x) => x.uid === e.uid && !x.done);
+    // 늦추는 것은 지금 행동, 곧 가장 이른 칸이에요. 미리 뽑은 무작위 대상은 행동 순서대로 들고 있다가 다시 붙여요 (0128)
+    const before = this.pendingSlots(e);
+    const aims = before.map((x) => x.aim);
+    const slot = before[0];
     if (slot) {
       const at = slot.at + d;
       if (at >= C.axis_ms) {
@@ -475,6 +481,13 @@ export class Battle implements Engine {
       this.emit({ k: "delay", uid: e.uid, ms: d, nextTurn: true });
       this.log(`${e.def.name} ${why}: 다음 턴 행동 ${d}ms 늦어짐`);
     }
+    // 행동은 칸의 시각 순서대로 패턴을 따라가요(moveQueue). 칸 순서가 바뀌거나 칸이 다음 턴으로 밀려도 대상은 행동을 따라가요
+    this.pendingSlots(e).forEach((x, i) => (x.aim = aims[i]));
+  }
+
+  /** 이 적의 이번 턴 남은 칸, 시각 순서대로 (차례대로 패턴의 행동을 맡아요) */
+  private pendingSlots(e: BEnemy): EnemySlot[] {
+    return this.slots.filter((x) => x.uid === e.uid && !x.done).sort((a, z) => a.at - z.at);
   }
 
   // ───────────────────────── 턴 흐름 ─────────────────────────
@@ -882,7 +895,9 @@ export class Battle implements Engine {
     for (const s of this.spirits) {
       const st = s.status.hidden;
       if (!st || st.strength === 0) continue;
-      delete s.status.hidden;
+      // 해방 중인 카멜레온은 받아낸 뒤에도 턴 끝까지 숨어 있어요 (0181)
+      if (passivesOf(s).some(([p, v]) => p.keepsHidden?.(s, v))) st.strength = 0;
+      else delete s.status.hidden;
       if (s.downed) continue;
       this.log(`${s.def.name}: 받아냄`);
       const to = st.ref ? this.spirit(st.ref) : s;
@@ -1035,9 +1050,16 @@ export class Battle implements Engine {
 
   markStar(marker: BSpirit, e: BEnemy, n: number) {
     if (e.dead || n <= 0) return;
+    // 해방 중인 별 정령이 있으면 누가 새기든 별이 늘어요 (0181)
+    n = Math.round(n * this.starMult());
     this.addStatus(e, "star", n);
     this.stars.count += n;
     for (const [p, v, s] of allPassives(this)) p.starMarkedAny?.(this, s, v, marker, e);
+  }
+
+  /** 별 배율: 살아 있는 정령 가운데 가장 큰 starMult. 누가 새기든 같아요 (0181) */
+  starMult(): number {
+    return this.aliveSpirits().reduce((m, s) => Math.max(m, this.passiveMult(s, "starMult")), 1);
   }
 
   /** 낙하 카드의 주인: 낙하 카드의 전용 정령이 파티에 살아 있을 때 */
