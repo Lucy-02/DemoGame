@@ -728,7 +728,6 @@ export class Battle implements Engine {
   /**
    * 지금 놓아 둔 카드로 이번 턴을 사본에서 끝까지 재생해 보고, 아군마다 받을 피해를 돌려줘요. 이 전투는 바뀌지 않아요.
    * 실제 재생과 같은 코드를 타요. 다만 운은 몰라요: 치명은 없는 것으로, 무작위로 고르는 대상(적 공격 · 아군 카드)은 아무도 맞지 않는 것으로 봐요 (0072 4번, 0123).
-   * 재생 뒤 턴 끝에 아군이 입는 화상 피해도 넣어요 (재생 중에 붙은 화상 포함).
    * play를 주면 그 카드를 사본에 더 놓아 보고, 그 카드가 재생될 때 적마다 생긴 일도 돌려줘요 (조준 결과 미리보기).
    */
   forecast(play?: { uid: number; target?: Ref }): Forecast {
@@ -739,7 +738,7 @@ export class Battle implements Engine {
       if (!f.play(play.uid, play.target)) return out;
       f.watch = f.planned[f.planned.length - 1];
     }
-    if (f.replay()) f.burnAllies();
+    f.replay();
     out.hit = f.tally ?? out.hit;
     if (f.watched) out.card = f.watched;
     for (const s of this.aliveSpirits()) {
@@ -751,16 +750,6 @@ export class Battle implements Engine {
       if (lost > 0) out.foe.set(e.uid, lost);
     }
     return out;
-  }
-
-  /** 미리보기 사본에서만: 턴 끝 아군 화상을 실제 턴 끝 걸음과 같은 상태 훅으로 입혀요. 화상은 막기를 뚫어서 받을 피해에도 그대로 더해요 */
-  private burnAllies() {
-    for (const s of this.aliveSpirits()) {
-      const st = s.status.burn;
-      if (!st || st.n <= 0) continue;
-      this.count(s, st.n);
-      STATUSES.burn.turnEnd!(this, s, st);
-    }
   }
 
   /** 지켜보는 카드가 재생되는 동안 적마다 생긴 일을 적어요 (피해 · 끊김 이벤트에서) */

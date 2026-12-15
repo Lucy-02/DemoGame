@@ -264,13 +264,9 @@ function playTurn(b: Battle, watch?: Planned) {
   const hp = new Map(b.spirits.map((s) => [s.id, s.hp]));
   const downedBefore = b.spirits.filter((s) => s.downed).map((s) => s.id);
   const hurt = b.hurtSpirit.bind(b);
-  let replayed = false;
   b.hurtSpirit = (s, dmg, pierce, opts = {}) => {
-    // 재생이 끝난 뒤의 아군 화상(턴 끝)도 받을 피해 · 깎일 HP에 들어가요
-    const burn = replayed && opts.src === "화상";
-    if (opts.attacker || opts.src === "방전" || burn) hit[s.id] = (hit[s.id] ?? 0) + dmg;
+    if (opts.attacker || opts.src === "방전") hit[s.id] = (hit[s.id] ?? 0) + dmg;
     hurt(s, dmg, pierce, opts);
-    if (burn) lost[s.id] = Math.max(0, hp.get(s.id)! - s.hp);
   };
   const replay = b["replay"].bind(b);
   b["replay"] = () => {
@@ -280,7 +276,6 @@ function playTurn(b: Battle, watch?: Planned) {
       return replay();
     } finally {
       b.rng.next = next;
-      replayed = true;
       for (const s of b.spirits) lost[s.id] = Math.max(0, hp.get(s.id)! - s.hp);
       for (const e of b.enemies) foe[e.uid] = Math.max(0, (foeHp.get(e.uid) ?? e.hp) - e.hp);
     }
