@@ -7,7 +7,7 @@
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
 //   --jobs N  판을 N개 코어로 나눠 돌려요(결과는 같음, search 봇에 써요)
 //   파티 표: --parties [--start-pool] 셋 파티 전부(시작 풀 안만)를 완주율 순으로 (막 수 기본 5)
-//   표: --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
+//   표: --events (이벤트마다 선택지 고정, 0182) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
 //   규칙을 바꾸지 않고 미리 재 보기: --whatif swap,noskipgold,earlyfights,upgraded,offer:3,start:3,winheal:10 (아래 WhatIf)
 // 봇은 실력이 다른 셋이에요. 숫자는 절댓값이 아니라 봇 사이 · 바꾸기 전후 비교로 읽어요 (`design/canon/BALANCE_BASELINE.md` 7절).
 //   basic  공격 카드부터 내고 보상은 아무거나 (골든 테스트와 같은 봇)
@@ -15,7 +15,7 @@
 //   search 턴 안의 모든 순서를 돌려 보고 끝까지 굴려 고르는 탐색 봇 (느려요)
 import { isMainThread } from "node:worker_threads";
 import { Battle } from "../src/core/battle";
-import { C, CARDS, GROWTH, cardDef, equipDef, spiritDef } from "../src/core/data";
+import { C, CARDS, EVENTS, GROWTH, cardDef, equipDef, spiritDef } from "../src/core/data";
 import { freshSpirit } from "../src/core/growth";
 import { Rng } from "../src/core/rng";
 import { Run, type MapNode, type RewardCard } from "../src/core/run";
@@ -59,7 +59,7 @@ export interface WhatIf { nojoin?: boolean; cards?: number; foe?: number; mate?:
 
 /** 정예 보상의 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159) */
 export type EquipMode = "default" | "new" | "raise";
-export interface SimOptions { reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
+export interface SimOptions { /** 이 이벤트에서는 늘 이 선택지 (이벤트 표) */ event?: { id: string; choice: number }; reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
 
 /** 판의 모든 필드(숨은 필드 포함)를 JSON으로 */
 const runShot = (run: Run) => JSON.stringify(run, (_k, v) => (v instanceof Map ? [...v] : v instanceof Rng ? v.state : v));
@@ -151,6 +151,8 @@ export interface RunSimResult {
   endedType: string;
   /** 들어간 칸 수 (종류별) */
   nodes: Record<string, number>;
+  /** 만난 이벤트 id (만난 순서) */
+  events: string[];
 }
 
 const hpPct = (run: Run) => run.spirits.reduce((a, s) => a + s.hp, 0) / run.spirits.reduce((a, s) => a + maxHpOf(s), 0);
@@ -242,7 +244,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
   let battles = 0;
   const mobTurns: number[] = [], eliteTurns: number[] = [];
   const bosses: RunSimResult["bosses"] = [];
-  const offered: string[] = [], taken: string[] = [];
+  const offered: string[] = [], taken: string[] = [], events: string[] = [];
   const nodes: Record<string, number> = {};
   let skips = 0;
   const picks: RunSimResult["picks"] = [];
@@ -349,7 +351,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       if (node.type === "battle") mobTurns.push(turns);
       else if (node.type === "elite") eliteTurns.push(turns);
       if (node.type === "boss") bosses.push({ act: run.act, hpPct: before.bossHpPct, turns, won });
-      const tail = { battles, mobTurns, eliteTurns, act: run.act, actsCleared: run.act - (won && node.type === "boss" ? 0 : 1), bosses, offered, taken, skips, picks, nodes, endedType: node.type, grew, atBoss, equips, resonances: run.spirits.flatMap((s) => s.equipment.map((e) => e.resonance)) };
+      const tail = { battles, mobTurns, eliteTurns, act: run.act, actsCleared: run.act - (won && node.type === "boss" ? 0 : 1), bosses, offered, taken, skips, picks, nodes, events, endedType: node.type, grew, atBoss, equips, resonances: run.spirits.flatMap((s) => s.equipment.map((e) => e.resonance)) };
       if (node.type === "boss" && !(won && run.hasNextAct())) return { won, endedAt: won ? "clear" : enc.id, floor: node.floor, reachedBoss: true, ...before, bossTurns: turns, ...tail };
       if (!won) return { won: false, endedAt: enc.id, floor: node.floor, reachedBoss: bosses.length > 0, ...tail };
       // 이긴 전투의 경험 · 자람 조건을 받고(0157), 보상을 고른 뒤 키울 수 있으면 키워요 (화면의 순서와 같아요)
@@ -373,7 +375,9 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       }
     } else if (node.type === "event") {
       const ev = run.pickEvent();
-      for (const o of ev.options[policy.event(run, ev, rng)].outcome) {
+      events.push(ev.id);
+      const choice = sim.event?.id === ev.id ? sim.event.choice : policy.event(run, ev, rng);
+      for (const o of ev.options[choice].outcome) {
         if (o.type === "removeCard") removeOne(run, policy);
         else if (o.type === "upgradeCard" || o.type === "duplicateCard") {
           // 피해 · 화상 카드 가운데 하나를 골라요
@@ -455,6 +459,18 @@ function cardTable(s: Setup) {
   console.log(`${"카드".padEnd(22)}${"희귀도".padEnd(10)}${"나온 수".padEnd(8)}${"받은 판 승률".padEnd(22)}${"안 받은 판".padEnd(10)}이 카드만`);
   for (const r of rows) console.log(`${r.id.padEnd(24)}${cardDef(r.id).rarity.padEnd(13)}${String(r.shown).padEnd(11)}${`${winRate(r.withIt)} n=${r.withIt.length}`.padEnd(28)}${pct(r.without.filter((x) => x.won).length / Math.max(1, r.without.length)).padEnd(15)}${rate(r.k, s.n)} ${r.mark}`);
   console.log(`넘기기보다 구간 밖으로 높은 카드 ${rows.filter((r) => r.mark === "▲").length}장 · 낮은 카드 ${rows.filter((r) => r.mark === "▼").length}장 (전체 ${rows.length}장)`);
+}
+
+/** 이벤트 표 (0182): 이벤트마다 선택지를 하나로 고정하고, 그 이벤트를 만난 판의 완주율을 견줘요. 만나기 전까지는 같은 시드라 짝지어 봐요 */
+function eventTable(s: Setup) {
+  console.log(`\n이벤트 (n=${s.n}씩, 그 이벤트를 만난 판만)`);
+  for (const ev of EVENTS) {
+    const cells = ev.options.map((_, choice) => {
+      const met = runAll(s, { ...s.sim, event: { id: ev.id, choice } }).filter((r) => r.events.includes(ev.id));
+      return `${choice + 1}번 ${winRate(met)} n=${met.length}`;
+    });
+    console.log(`  ${ev.id.padEnd(16)}${cells.join("   ")}`);
+  }
 }
 
 /** 끝난 층 표 (P1-04): 진 판이 막 · 층마다 얼마나 되는지. 보스는 8층이에요 */
@@ -624,6 +640,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
       if (flags.has("--elites")) eliteTable(setup);
       if (flags.has("--growth")) growthTable(setup);
       if (flags.has("--resonance")) resonanceTable(setup);
+      if (flags.has("--events")) eventTable(setup);
     }
   }
 }
