@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
-import { prunePuppets } from "./tools/build/prunePuppets";
+import { prunePuppets } from "./tools/build/prunePuppets.ts";
 
-const FIT_FILE = resolve(__dirname, "src/presentation/spiritFit.json");
+const FIT_FILE = resolve(import.meta.dirname, "src/presentation/spiritFit.json");
 const STAGES = ["baby", "adult", "awakened"];
 
 /** 피팅 페이지(spirit-fit.html)가 읽고 저장하는 길: 개발 서버에서만 GET·POST /__spirit-fit → spiritFit.json */
