@@ -81,7 +81,15 @@ const SENSIBLE: Policy = {
     const good = cards.filter((c) => has(c.cardId, "damage", "burn"));
     return good.length ? rng.pick(good).cardId : null;
   },
-  event: (run, ev) => (ev.id === "ev_spring" ? (hpPct(run) < 0.85 ? 0 : 1) : ev.id === "ev_scroll" ? 1 : 0),
+  // HP가 넉넉하지 않으면 회복 · HP를 덜 내는 쪽. 나머지는 첫 선택지
+  event: (run, ev) => {
+    const hp = hpPct(run);
+    if (ev.id === "ev_spring") return hp < 0.85 ? 0 : 1;
+    if (ev.id === "ev_scroll") return 1;
+    if (ev.id === "ev_still_pool") return hp < 0.85 ? 1 : 0;
+    if (ev.id === "ev_resonance") return hp < 0.6 ? 1 : 0;
+    return 0;
+  },
   remove: (run) => (run.deck.find((c) => c.cardId === "basic_block") ?? run.deck.find((c) => c.cardId === "basic_claw"))?.uid,
 };
 
@@ -136,7 +144,7 @@ function fight(run: Run, enc: EncounterDef, rng: Rng, bot: Bot, foe = 1): { won:
   const base = run.enemyScale();
   const scale = foe !== 1 && run.current?.type !== "boss" ? { hp: base?.hp ?? 1, dmg: (base?.dmg ?? 1) * foe } : base;
   const b = new Battle(run.spirits, run.battleDeck(), enc.enemies, run.frontId, rng, scale, run.battleTraits());
-  b.firstGapBonus = run.battleGapBonus();
+  run.markBattle(b);
   const deeds: DeedTally = {};
   while (b.result === "ongoing" && b.turn < MAX_TURNS) {
     bot(b, rng);
@@ -348,20 +356,16 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
     } else if (node.type === "event") {
       const ev = run.pickEvent();
       for (const o of ev.options[policy.event(run, ev, rng)].outcome) {
-        if (o.type === "healPct") run.healAllPct(o.value);
-        else if (o.type === "gold") run.gold += o.value;
-        else if (o.type === "damageAll") for (const s of run.spirits) s.hp = Math.max(1, s.hp - o.value);
-        else if (o.type === "damageFront") run.spirit(run.frontId).hp = Math.max(1, run.spirit(run.frontId).hp - o.value);
-        else if (o.type === "maxHpAll") for (const s of run.spirits) { s.maxHpBonus += o.value; s.hp = Math.min(maxHpOf(s), s.hp + o.value); }
-        else if (o.type === "cardReward") {
-          const cards = run.rollCards(3, C.reward.rarity_normal as Record<string, number>, o.rarity);
-          if (cards.length) { const c = rng.pick(cards); run.addCard(c.id, rng.pick(run.learnersOf(c.id)).id); }
-        } else if (o.type === "removeCard") removeOne(run, policy);
+        if (o.type === "removeCard") removeOne(run, policy);
         else if (o.type === "upgradeCard" || o.type === "duplicateCard") {
           // 피해 · 화상 카드 가운데 하나를 골라요
           const good = run.deck.filter((c) => has(c.cardId, "damage", "burn") && (o.type === "duplicateCard" || run.canUpgrade(c.uid)));
           if (good.length) { const c = rng.pick(good); if (o.type === "upgradeCard") run.upgradeCard(c.uid); else run.duplicateCard(c.uid); }
-        } else run.applyMark(o);
+        } else {
+          // 나머지는 화면과 같은 길 (Run.applyOutcome). 카드 보상 · 갈래 카드는 보인 것 가운데 하나를 받아요
+          const cards = run.applyOutcome(o);
+          if (cards?.length) { const id = rng.pick(cards); run.addCard(id, rng.pick(run.learnersOf(id)).id); }
+        }
       }
     }
   }

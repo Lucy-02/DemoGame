@@ -35,7 +35,8 @@ export class BattleSession {
   constructor(run: Run, enemies: string[]) {
     this.act = run.act;
     this.battle = new Battle(run.spirits, run.battleDeck(), enemies, run.frontId, new Rng(run.rng.int(0, 1e9)), run.enemyScale(), run.battleTraits());
-    this.battle.firstGapBonus = run.battleGapBonus();
+    // 판의 표시: 보스전 첫 틈 · 첫 턴 방어도 (이벤트)
+    run.markBattle(this.battle);
     // 품을 카드는 재생 뒤 고르기 창에서 물어요 (0075)
     this.battle.askHold = true;
     // 놓은 카드는 마지막 것부터 되돌릴 수 있어요 (0074 7번)

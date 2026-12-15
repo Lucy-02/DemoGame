@@ -85,9 +85,9 @@ describe("저장 읽기", () => {
     expect(game.run?.phase.kind).toBe("battle");
     expect(game.run?.run.spirits[0]).toMatchObject({ stage: "baby", exp: 10, equipment: [{ id: "bone_sword", resonance: 1 }] });
     expect(game.run?.run.rerolls).toBe(1);
-    // 예전 저장에는 본 이벤트 목록이 없어요: 빈 목록으로 이어요 (0177)
+    // 예전 저장에는 본 이벤트 목록 · 보스전 첫 턴 방어도가 없어요: 빈 값으로 이어요 (0177)
     const v2 = JSON.parse(fixture("run-v2")) as { run: Record<string, unknown> };
-    expect(game.run?.save()).toEqual({ ...v2, run: { ...v2.run, seenEvents: [] } });
+    expect(game.run?.save()).toEqual({ ...v2, run: { ...v2.run, seenEvents: [], bossStartBlock: 0 } });
   });
 
   it("판 저장이 잘렸으면 판만 버리고 정원은 그대로 켜요", async () => {

@@ -283,13 +283,28 @@ export type EventOutcome =
   /** 보스의 큰 차징이 몇 턴째인지 알려 줘요. 화면은 `Run.bossPeek()`를 읽어요 (0079) */
   | { type: "peekBossCharge" }
   /** 보스전에서 처음 열리는 틈이 그만큼 길어져요 (0079) */
-  | { type: "extendBossGap"; turns: number };
+  | { type: "extendBossGap"; turns: number }
+  /** 앞열 정령 · 모든 정령이 경험을 얻어요. 진화는 다음 전투 보상 뒤 정령 화면에서 해요 */
+  | { type: "expFront"; value: number }
+  | { type: "expAll"; value: number }
+  /** 공명을 올릴 수 있는 장비 하나(파티 순서로 처음 것)의 공명을 1 올려요 (0159 상한 안) */
+  | { type: "raiseResonance" }
+  /** 갈래를 아직 정하지 않은 정령 하나를 뽑아, 그 정령의 갈래 카드를 갈래마다 한 장씩 보여 주고 하나를 받아요 (0157 · 0176) */
+  | { type: "branchCards" }
+  /** 다음 층의 일반 전투 칸 하나가 이 칸으로 바뀌어요. 정예면 거친 특성도 뽑아요 */
+  | { type: "convertNode"; to: "rest" | "elite" }
+  /** 이번 막 보스전 첫 턴에 모든 정령이 방어도를 얻어요 */
+  | { type: "bossStartBlock"; value: number };
 
 /** 덱에서 카드를 골라야 하는 이벤트 결과 */
 export type DeckPickOutcome = Extract<EventOutcome, { type: "removeCard" | "upgradeCard" | "duplicateCard" }>["type"];
 
-/** 이벤트가 나오는 조건 (0177). 모두 맞아야 나와요. hasEquip: 정령 가운데 누구든 장비를 하나 이상 지녔어요 */
-export const EVENT_CONDITIONS = ["hasEquip"] as const;
+/**
+ * 이벤트가 나오는 조건 (0177). 모두 맞아야 나와요.
+ * hasEquip: 정령 가운데 누구든 장비를 하나 이상 지녔어요 · canRaise: 공명을 더 올릴 수 있는 장비가 있어요 (0159)
+ * branchOpen: 갈래를 아직 정하지 않은 정령이 있어요 · nextBattle: 다음 층에 갈 수 있는 일반 전투 칸이 있어요
+ */
+export const EVENT_CONDITIONS = ["hasEquip", "canRaise", "branchOpen", "nextBattle"] as const;
 export type EventCondition = { type: (typeof EVENT_CONDITIONS)[number] };
 
 export interface EventDef {

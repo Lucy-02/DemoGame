@@ -82,4 +82,25 @@ describe("이벤트 세션", () => {
     for (const c of s.run.deck) if (s.run.canUpgrade(c.uid)) s.run.upgradeCard(c.uid);
     expect(s.canChoose(2)).toBe(false);
   });
+
+  it("갈래 카드는 정령 하나의 갈래마다 한 장을 보상 화면으로 넘기고, 미리보기는 판을 바꾸지 않아요", () => {
+    const run = new Run({ seed: 5, frontId: "fire_fox", adult: false, unlockAll: false });
+    const s = new EventSession(run, "ev_footprints");
+    const before = JSON.stringify(run.save());
+    expect(s.preview(0).cards).toBe(true);
+    expect(JSON.stringify(run.save())).toBe(before);
+    s.choose(0);
+    expect(s.step.kind).toBe("cards");
+    if (s.step.kind === "cards") expect(s.step.cardIds).toHaveLength(2);
+  });
+
+  it("공명 올리기: 미리보기는 판을 바꾸지 않고, 고르면 장비 하나의 공명이 1 올라요", () => {
+    const run = new Run({ seed: 5, frontId: "fire_fox", adult: false, unlockAll: false });
+    run.spirit("fire_fox").equipment.push({ id: "bronze_helmet", resonance: 1 });
+    const s = new EventSession(run, "ev_resonance");
+    expect(Object.keys(s.preview(0).hp).length).toBe(run.spirits.length);
+    expect(run.spirit("fire_fox").equipment).toEqual([{ id: "bronze_helmet", resonance: 1 }]);
+    s.choose(0);
+    expect(run.spirit("fire_fox").equipment).toEqual([{ id: "bronze_helmet", resonance: 2 }]);
+  });
 });

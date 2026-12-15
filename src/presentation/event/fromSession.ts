@@ -1,11 +1,14 @@
 // 이벤트 세션 → 이벤트 화면 값 (선택지 판 · 덱 고르기 줄). 장면은 이 값을 그리기만 해요.
 import { upgradedId } from "../../core/data";
-import type { DeckPickOutcome } from "../../core/types";
+import type { DeckPickOutcome, EventOutcome } from "../../core/types";
 import type { EventSession } from "../../session/event";
 import type { ChoiceVM, FaceFx } from "../run/choices";
 import { cardVM, deckCardVM, lane } from "../run/fromCore";
-import { outcomesFx } from "../run/outcomes";
+import { outcomeFx, outcomesFx } from "../run/outcomes";
 import type { DeckCardVM, LaneVM } from "../run/viewmodel";
+
+/** 정령 얼굴 + a→b로 보이는 결과 */
+const FACE_OUTCOMES: readonly EventOutcome["type"][] = ["healPct", "damageAll", "damageFront", "maxHpAll"];
 
 /** 오른쪽 얇은 정령 줄 */
 export function eventLanes(s: EventSession): LaneVM[] {
@@ -24,8 +27,10 @@ export function eventChoices(s: EventSession, lanes: LaneVM[]): ChoiceVM[] {
       return hp ? [{ face: l.face, from: hp.from, to: hp.to }] : [];
     });
     const fx = outcomesFx(o.outcome);
-    // 칩으로 못 보이는 효과(정예 특성 다시 뽑기 · 보스 차징 알기 · 틈 늘리기)는 효과문을 그대로 보여요. `변화 없음`은 결과가 빈 선택지에만 (P3-04)
-    const note = o.outcome.length && !fx.length && !faces.length ? o.desc : undefined;
+    // 칩 · 얼굴로 못 보이는 효과(정예 특성 다시 뽑기 · 보스 차징 알기 · 틈 늘리기 · 경험 · 공명 · 지도 칸 · 갈래 카드)가 하나라도 있으면 효과문을 그대로 보여요.
+    // `변화 없음`은 결과가 빈 선택지에만 (P3-04)
+    const hidden = o.outcome.some((x) => !outcomeFx(x) && !FACE_OUTCOMES.includes(x.type));
+    const note = hidden || (o.outcome.length && !fx.length && !faces.length) ? o.desc : undefined;
     return { label: o.label, faces, fx, note, enabled: s.canChoose(i) };
   });
 }

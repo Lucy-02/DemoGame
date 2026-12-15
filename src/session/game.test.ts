@@ -335,6 +335,26 @@ describe("저장 실패 알림 (0178)", () => {
     expect(store.data.has(SAVE_KEYS.run)).toBe(true);
   });
 
+  it("끝난 판 기록을 못 썼으면 다시 저장할 때 덧붙여요 (게임 흐름 퍼즈)", async () => {
+    const store = new FlakyStore();
+    const game = await GameSession.load(store, seeds);
+    game.onSaveError(() => {});
+    game.startRun();
+    await game.flush();
+    store.fail = true;
+    game.abandonRun();
+    await game.flush();
+    expect(store.data.has(SAVE_KEYS.runLog)).toBe(false);
+    store.fail = false;
+    game.retrySave();
+    await game.flush();
+    expect(JSON.parse(store.data.get(SAVE_KEYS.runLog)!)).toHaveLength(1);
+    // 한 번 쓴 줄은 다시 덧붙이지 않아요
+    game.retrySave();
+    await game.flush();
+    expect(JSON.parse(store.data.get(SAVE_KEYS.runLog)!)).toHaveLength(1);
+  });
+
   it("듣기 전에 실패했으면 들을 때 한 번 알려요", async () => {
     const store = new FlakyStore();
     store.fail = true;
