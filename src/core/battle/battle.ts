@@ -1,10 +1,11 @@
-import { C, applyTraits, cardDef, enemyDef, scaleEnemy, spiritDef } from "../data";
+import { C, applyTraits, cardDef, currentLocale, enemyDef, scaleEnemy, spiritDef } from "../data";
 import { Rng } from "../rng";
 import { activePersonality, maxHpOf, round } from "../stats";
 import type {
   AuraId, CardDef, CardOp, DeckCard, Element, EnemyMove, EnemyScale, EnemyTargetRule, EnemyTrait, RunSpirit, StatKey,
 } from "../types";
 import { join } from "../clauses";
+import { enTerm } from "../l10n";
 import { ENEMY_ACTIONS, intentKind } from "./enemy-actions";
 import { exhaustsAfterUse, handlerOf, resolveOp, usesReady, type EffectContext } from "./effects";
 import type { Engine, HurtOptions, MultHook } from "./engine";
@@ -225,11 +226,17 @@ export class Battle implements Engine {
     const move = this.currentMove(e);
     const slot = this.slots.find((x) => x.uid === e.uid && !x.done);
     const at = slot ? slot.at : null;
-    const zone = move.zones?.length ? [`방전 칸을 ${move.zones.length}곳 깝니다. 방전 칸에서 끝난 카드의 주인에게 피해를 ${move.zoneDmg ?? 0} 입힙니다.`] : [];
+    const en = currentLocale() === "en";
+    const n = move.zones?.length ?? 0, zd = move.zoneDmg ?? 0;
+    const zone = !n ? [] : en
+      ? [`Place ${n} ${enTerm("discharge")} ${n === 1 ? "zone" : "zones"}. Deal ${zd} damage to the owner of a card that ends on one.`]
+      : [`방전 칸을 ${n}곳 깝니다. 방전 칸에서 끝난 카드의 주인에게 피해를 ${zd} 입힙니다.`];
     // 호버 풀이: 효과문 문장 틀 (TEXT_RULES 1절). 끊을 수 있는지는 화면이 `브레이크 가능` 칩으로 보여요
-    const desc = join([...zone, ...move.actions.map((a) => ENEMY_ACTIONS[a.type].text(this, e, a as never))]);
-    if (!slot && move.charge && e.charging) return { name: move.name, at, text: `다음 턴에 행동합니다. ${desc}`, kind: "charge" };
-    if (!slot) return { name: move.name, at, text: "이번 턴에는 행동하지 않습니다.", kind: "skip" };
+    const desc = en
+      ? [...zone, ...move.actions.map((a) => ENEMY_ACTIONS[a.type].textEn(this, e, a as never))].join(" ")
+      : join([...zone, ...move.actions.map((a) => ENEMY_ACTIONS[a.type].text(this, e, a as never))]);
+    if (!slot && move.charge && e.charging) return { name: move.name, at, text: en ? `Acts next turn. ${desc}` : `다음 턴에 행동합니다. ${desc}`, kind: "charge" };
+    if (!slot) return { name: move.name, at, text: en ? "Does not act this turn." : "이번 턴에는 행동하지 않습니다.", kind: "skip" };
     if (move.charge && e.charging) return { name: move.name, at, text: desc, kind: "chargeReady" };
     return { name: move.name, at, text: desc, kind: intentKind(move.actions) };
   }

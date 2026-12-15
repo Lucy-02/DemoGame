@@ -1,5 +1,6 @@
 import type { Clause } from "../clauses";
 import { C } from "../data";
+import { enTerm as T } from "../l10n";
 import { round } from "../stats";
 import type { EnemyAction, EnemyTargetRule } from "../types";
 import type { Engine } from "./engine";
@@ -15,16 +16,26 @@ export interface EnemyActionHandler<K extends ActionId = ActionId> {
   kind: Exclude<Intent["kind"], "charge" | "chargeReady" | "skip">;
   /** 호버 풀이의 한 문장 (TEXT_RULES 1절 문장 틀). 숫자는 지금 상태를 넣은 실제 값이에요 */
   text: (b: Engine, e: BEnemy, a: ActionOf<K>) => Clause;
+  /** 같은 풀이의 영어 한 문장 (`textEn.ts`의 틀: [verb] [amount] [thing] [to target].). 용어 이름은 `enTerm()` */
+  textEn: (b: Engine, e: BEnemy, a: ActionOf<K>) => string;
   run: (b: Engine, e: BEnemy, a: ActionOf<K>) => void;
 }
 
 /** 적이 노리는 대상 (효과문의 대상 자리) */
 const TO: Record<EnemyTargetRule, string> = { front: "앞열 아군에게 ", random: "무작위 아군에게 ", lowest: "HP가 가장 낮은 아군에게 ", all: "모든 아군에게 " };
 const hitsOf = (d: number, hits?: number) => (hits && hits > 1 ? `${d}씩 ${hits}번` : `${d}`);
+const TO_EN: Record<EnemyTargetRule, string> = { front: "the front ally", random: "a random ally", lowest: "the ally with the lowest HP", all: "all allies" };
+const timesEn = (n: number) => (n === 2 ? "twice" : `${n} times`);
+const hitsEn = (d: number, to: string, hits?: number) => (hits && hits > 1 ? `Deal ${d} damage to ${to} ${timesEn(hits)}.` : `Deal ${d} damage to ${to}.`);
+const turnsEn = (n: number) => `${n} ${n === 1 ? "turn" : "turns"}`;
 
 export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   attack: {
     kind: "attack",
+    textEn(b, e, a) {
+      const d = b.enemyDmgPreview(e, a.dmg);
+      return [hitsEn(d, TO_EN[a.target], a.hits), a.pierce && `Ignores ${T("block")}.`].filter(Boolean).join(" ");
+    },
     text(b, e, a) {
       const d = b.enemyDmgPreview(e, a.dmg);
       return { to: TO[a.target], core: `피해를 ${hitsOf(d, a.hits)} 입히`, after: a.pierce ? "방어도를 무시합니다." : undefined };
@@ -45,6 +56,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   block: {
     kind: "defend",
+    textEn: (_b, _e, a) => `Gain ${a.value} ${T("block")}.`,
     text: (_b, _e, a) => ({ to: "", core: `방어도를 ${a.value} 얻` }),
     run(b, e, a) {
       e.block += a.value;
@@ -53,6 +65,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   weak: {
     kind: "debuff",
+    textEn: (_b, _e, a) => `Apply ${T("weak")} to ${TO_EN[a.target]} for ${turnsEn(a.turns)}.`,
     text: (_b, _e, a) => ({ to: TO[a.target], core: `약화를 ${a.turns}턴 부여하` }),
     run(b, e, a) {
       for (const s of b.pickTargets(a.target, e)) b.addStatus(s, "weak", a.turns, { fresh: b.replaying });
@@ -60,6 +73,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   vulnerable: {
     kind: "debuff",
+    textEn: (_b, _e, a) => `Apply ${T("vuln")} to ${TO_EN[a.target]} for ${turnsEn(a.turns)}.`,
     text: (_b, _e, a) => ({ to: TO[a.target], core: `취약을 ${a.turns}턴 부여하` }),
     run(b, e, a) {
       for (const s of b.pickTargets(a.target, e)) b.addStatus(s, "vuln", a.turns, { fresh: b.replaying, strength: C.vuln_base });
@@ -67,6 +81,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   burn: {
     kind: "debuff",
+    textEn: (_b, _e, a) => `Apply ${a.value} ${T("burn")} to ${TO_EN[a.target]}.`,
     text: (_b, _e, a) => ({ to: TO[a.target], core: `화상을 ${a.value} 부여하` }),
     run(b, e, a) {
       for (const s of b.pickTargets(a.target, e)) b.addStatus(s, "burn", a.value);
@@ -74,6 +89,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   buffMinions: {
     kind: "buff",
+    textEn: (_b, _e, a) => `Minions deal ${a.value} more damage.`,
     text: (_b, _e, a) => ({ to: "", core: `새끼가 입히는 피해를 ${a.value} 늘리` }),
     run(b, _e, a) {
       for (const m of b.aliveEnemies()) if (m.def.tier === "minion") b.addStatus(m, "bonusDmg", a.value);
@@ -81,16 +97,19 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   costUp: {
     kind: "debuff",
+    textEn: (_b, _e, a) => `Next turn, a random card in your hand costs ${a.value} more.`,
     text: (_b, _e, a) => ({ to: "", core: `다음 턴에 손패의 무작위 카드 비용을 ${a.value} 늘리` }),
     run: (b, _e, a) => b.queueCostUp(a.value),
   },
   sealCards: {
     kind: "debuff",
+    textEn: (_b, _e, a) => `Next turn, seal ${a.count === 1 ? "1 card" : `${a.count} cards`}.`,
     text: (_b, _e, a) => ({ to: "", core: `다음 턴에 카드를 ${a.count}장 봉인하` }),
     run: (b, _e, a) => b.queueSeal(a.count),
   },
   burnRamp: {
     kind: "debuff",
+    textEn: (_b, e, a) => `Apply ${a.value + e.ramp * a.step} ${T("burn")} to ${TO_EN[a.target]}. Each use adds ${a.step} more.`,
     text: (_b, e, a) => ({ to: TO[a.target], core: `화상을 ${a.value + e.ramp * a.step} 부여하`, after: `사용할 때마다 화상이 ${a.step} 늘어납니다.` }),
     run(b, e, a) {
       const v = a.value + e.ramp * a.step;
@@ -100,6 +119,10 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   attackRamp: {
     kind: "attack",
+    textEn(b, e, a) {
+      const d = b.enemyDmgPreview(e, a.dmg + e.ramp * a.step);
+      return `${hitsEn(d, TO_EN[a.target], a.hits)} Each use deals ${a.step} more.`;
+    },
     text(b, e, a) {
       const d = b.enemyDmgPreview(e, a.dmg + e.ramp * a.step);
       return { to: TO[a.target], core: `피해를 ${hitsOf(d, a.hits)} 입히`, after: `사용할 때마다 피해가 ${a.step} 늘어납니다.` };
@@ -112,6 +135,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   detonateBurn: {
     kind: "attack",
+    textEn: (_b, _e, a) => `Deal damage to all allies equal to ${a.mult === 1 ? "their" : `${a.mult === 2 ? "twice" : `${a.mult} times`} their`} ${T("burn")}.`,
     text: (_b, _e, a) => ({ to: TO.all, core: `화상 수치의 ${a.mult}배만큼 피해를 입히` }),
     run(b, e, a) {
       for (const s of b.aliveSpirits()) {
@@ -122,11 +146,13 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   burrow: {
     kind: "defend",
+    textEn: () => "Burrow underground.",
     text: () => ({ to: "", core: "땅속으로 숨" }),
     run: (b, e) => b.addStatus(e, "burrow", 1),
   },
   swapFront: {
     kind: "debuff",
+    textEn: () => "Drag the other ally with the lowest HP to the front.",
     text: () => ({ to: "", core: "HP가 가장 낮은 다른 아군을 앞열로 끌어내" }),
     run(b) {
       const others = b.aliveSpirits().filter((s) => s.id !== b.frontId).sort((x, y) => x.hp - y.hp);
@@ -135,6 +161,7 @@ export const ENEMY_ACTIONS: { [K in ActionId]: EnemyActionHandler<K> } = {
   },
   sapHeal: {
     kind: "defend",
+    textEn: (_b, e, a) => (statusN(e, "burn") > 0 ? `Cannot heal. Take ${statusN(e, "burn") * 2} damage instead.` : `Heal ${a.value} HP.`),
     text: (_b, e, a) => (statusN(e, "burn") > 0
       ? { to: "", core: `회복하지 못하고 피해를 ${statusN(e, "burn") * 2} 입` }
       : { to: "", core: `HP를 ${a.value} 회복하` }),
