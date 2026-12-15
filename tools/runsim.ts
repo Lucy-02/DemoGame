@@ -7,7 +7,7 @@
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
 //   --jobs N  판을 N개 코어로 나눠 돌려요(결과는 같음, search 봇에 써요)
 //   파티 표: --parties [--start-pool] 셋 파티 전부(시작 풀 안만)를 완주율 순으로 (막 수 기본 5)
-//   표: --events (이벤트마다 선택지 고정, 0182) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
+//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
 //   규칙을 바꾸지 않고 미리 재 보기: --whatif swap,noskipgold,earlyfights,upgraded,offer:3,start:3,winheal:10 (아래 WhatIf)
 // 봇은 실력이 다른 셋이에요. 숫자는 절댓값이 아니라 봇 사이 · 바꾸기 전후 비교로 읽어요 (`design/canon/BALANCE_BASELINE.md` 7절).
 //   basic  공격 카드부터 내고 보상은 아무거나 (골든 테스트와 같은 봇)
@@ -153,6 +153,8 @@ export interface RunSimResult {
   nodes: Record<string, number>;
   /** 만난 이벤트 id (만난 순서) */
   events: string[];
+  /** 치른 전투마다: 인카운터 · 칸 종류 · 막 · 잃은 HP 비율(파티 최대 HP 대비, 쓰러짐 복귀 뒤) · 턴 · 이겼나 */
+  fights: { id: string; type: string; act: number; hpLost: number; turns: number; won: boolean }[];
 }
 
 const hpPct = (run: Run) => run.spirits.reduce((a, s) => a + s.hp, 0) / run.spirits.reduce((a, s) => a + maxHpOf(s), 0);
@@ -245,6 +247,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
   const mobTurns: number[] = [], eliteTurns: number[] = [];
   const bosses: RunSimResult["bosses"] = [];
   const offered: string[] = [], taken: string[] = [], events: string[] = [];
+  const fights: RunSimResult["fights"] = [];
   const nodes: Record<string, number> = {};
   let skips = 0;
   const picks: RunSimResult["picks"] = [];
@@ -348,10 +351,11 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       if (node.type === "boss") atBoss.push({ act: run.act, level: Math.max(...run.spirits.map((s) => s.level)), exp: Math.max(...run.spirits.map((s) => s.exp)), stages: run.spirits.map((s) => s.stage) });
       const { won, turns, deeds } = fight(run, enc, battleRng, bot, wi.foe);
       battles++;
+      fights.push({ id: enc.id, type: node.type, act: run.act, hpLost: before.bossHpPct - hpPct(run), turns, won });
       if (node.type === "battle") mobTurns.push(turns);
       else if (node.type === "elite") eliteTurns.push(turns);
       if (node.type === "boss") bosses.push({ act: run.act, hpPct: before.bossHpPct, turns, won });
-      const tail = { battles, mobTurns, eliteTurns, act: run.act, actsCleared: run.act - (won && node.type === "boss" ? 0 : 1), bosses, offered, taken, skips, picks, nodes, events, endedType: node.type, grew, atBoss, equips, resonances: run.spirits.flatMap((s) => s.equipment.map((e) => e.resonance)) };
+      const tail = { battles, mobTurns, eliteTurns, act: run.act, actsCleared: run.act - (won && node.type === "boss" ? 0 : 1), bosses, offered, taken, skips, picks, nodes, events, fights, endedType: node.type, grew, atBoss, equips, resonances: run.spirits.flatMap((s) => s.equipment.map((e) => e.resonance)) };
       if (node.type === "boss" && !(won && run.hasNextAct())) return { won, endedAt: won ? "clear" : enc.id, floor: node.floor, reachedBoss: true, ...before, bossTurns: turns, ...tail };
       if (!won) return { won: false, endedAt: enc.id, floor: node.floor, reachedBoss: bosses.length > 0, ...tail };
       // 이긴 전투의 경험 · 자람 조건을 받고(0157), 보상을 고른 뒤 키울 수 있으면 키워요 (화면의 순서와 같아요)
@@ -470,6 +474,26 @@ function eventTable(s: Setup) {
       return `${choice + 1}번 ${winRate(met)} n=${met.length}`;
     });
     console.log(`  ${ev.id.padEnd(16)}${cells.join("   ")}`);
+  }
+}
+
+/**
+ * 인카운터 표: 전투마다 만난 횟수, 잃은 HP(파티 최대 HP 대비 평균), 거기서 진 비율, 평균 턴. 막 · 칸 종류별로 잃은 HP가 큰 순서예요.
+ * 어느 적이 판을 가장 깎는지 볼 때 써요.
+ */
+function encounterTable(s: Setup) {
+  const rs = runAll(s);
+  const all = rs.flatMap((r) => r.fights);
+  console.log(`\n인카운터 (n=${s.n}, 클리어 ${winRate(rs)}, 전투 ${all.length})`);
+  for (let act = 1; act <= Math.max(...all.map((f) => f.act)); act++) {
+    for (const type of ["battle", "elite", "boss"]) {
+      const by = new Map<string, RunSimResult["fights"]>();
+      for (const f of all) if (f.act === act && f.type === type) by.set(f.id, [...(by.get(f.id) ?? []), f]);
+      if (!by.size) continue;
+      console.log(`  ${act}막 ${type}`);
+      const rows = [...by].map(([id, fs]) => ({ id, n: fs.length, lost: mean(fs.map((f) => f.hpLost)), died: fs.filter((f) => !f.won).length / fs.length, turns: mean(fs.map((f) => f.turns)) }));
+      for (const r of rows.sort((a, z) => z.lost - a.lost)) console.log(`    ${r.id.padEnd(22)} ${String(r.n).padStart(5)}번  잃은 HP ${pct(r.lost).padStart(6)}  짐 ${pct(r.died).padStart(6)}  ${r.turns.toFixed(1)}턴`);
+    }
   }
 }
 
@@ -641,6 +665,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
       if (flags.has("--growth")) growthTable(setup);
       if (flags.has("--resonance")) resonanceTable(setup);
       if (flags.has("--events")) eventTable(setup);
+      if (flags.has("--encounters")) encounterTable(setup);
     }
   }
 }

@@ -30,4 +30,15 @@ describe("runsim", () => {
     expect(a.events[0]).toBe(first);
     expect(b.events[0]).toBe(first);
   });
+
+  it("인카운터 표: 치른 전투가 빠짐없이 남고, 진 판은 마지막 전투에서 졌어요", () => {
+    for (let seed = 0; seed < 8; seed++) {
+      const r = simulateRun(seed, "smart", ["fire_fox", "glass_salamander", "magma_ibex"], false, {}, undefined, 2);
+      expect(r.fights).toHaveLength(r.battles);
+      expect(r.fights.slice(0, -1).every((f) => f.won)).toBe(true);
+      expect(r.fights.at(-1)!.won).toBe(r.won);
+      if (!r.won) expect(r.fights.at(-1)!.id).toBe(r.endedAt);
+      for (const f of r.fights) expect(f.hpLost).toBeLessThanOrEqual(1);
+    }
+  });
 });
