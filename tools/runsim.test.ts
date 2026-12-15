@@ -20,4 +20,14 @@ describe("runsim", () => {
       expect(() => simulateRun(seed, "smart", party, false, {}, undefined, 5, false, { checkSave: true })).not.toThrow();
     }
   }, 60_000);
+
+  it("이벤트 표: 선택지를 고정하면 그 이벤트를 만나기 전까지는 같은 판이에요 (짝지은 비교의 근거)", () => {
+    const party = ["fire_fox", "glass_salamander", "magma_ibex"];
+    const seed = [...Array(40).keys()].find((s) => simulateRun(s, "smart", party, false, {}, undefined, 2).events.length > 0)!;
+    const base = simulateRun(seed, "smart", party, false, {}, undefined, 2);
+    const first = base.events[0];
+    const [a, b] = [0, 1].map((choice) => simulateRun(seed, "smart", party, false, {}, undefined, 2, false, { event: { id: first, choice } }));
+    expect(a.events[0]).toBe(first);
+    expect(b.events[0]).toBe(first);
+  });
 });
