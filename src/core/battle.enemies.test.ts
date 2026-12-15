@@ -1,7 +1,8 @@
 // 적 규칙 (0062): 틈, 한 턴에 여러 번 행동, 거친 특성, 오늘 센 기운과 편성 풀
 import { describe, expect, it } from "vitest";
 import { Battle, statusN, type BattleEvent } from "./battle";
-import { C, ENCOUNTERS, ENEMIES, applyTraits, enemyDef, partyScale } from "./data";
+import { C, ENCOUNTERS, ENEMIES, applyTraits, enemyDef, partyScale, setLocale } from "./data";
+import { DEFAULT_LOCALE } from "./l10n";
 import { newGarden } from "./garden";
 import { Rng } from "./rng";
 import { Run } from "./run";
@@ -255,6 +256,28 @@ describe("적 효과문 (TEXT_RULES 1절)", () => {
       }
     }
   });
+
+  it("영어로 바꾸면 모든 적 행동이 영어 문장이고 한글이 남지 않아요 (숫자는 한국어와 같아요)", () => {
+    try {
+      for (const def of ENEMIES) {
+        const b = battle([def.id]);
+        const e = b.enemies[0];
+        for (let i = 0; i < def.pattern.length; i++) {
+          e.patternIdx = i;
+          const ko = b.intent(e).text;
+          setLocale("en");
+          const en = b.intent(e).text;
+          setLocale(DEFAULT_LOCALE);
+          expect(en, `${def.id} ${i}`).toMatch(/\.$/);
+          expect(/[가-힣]/.test(en), `${def.id} ${i}: ${en}`).toBe(false);
+          // 횟수 · 배수(`2번` · `2배` · `twice`)는 빼고 견줘요
+          expect(en.match(/\d+(?!\d| times)/g) ?? [], `${def.id} ${i}: ${ko} / ${en}`).toEqual(ko.match(/\d+(?![\d번배])/g) ?? []);
+        }
+      }
+    } finally {
+      setLocale(DEFAULT_LOCALE);
+    }
+  });
 });
 
 describe("무작위 대상은 턴 시작에 정해요 (0128)", () => {
@@ -310,5 +333,36 @@ describe("무작위 대상은 턴 시작에 정해요 (0128)", () => {
     b.endTurn();
     b.drain();
     expect(front.hp).toBeLessThan(hp);
+  });
+
+  it("같은 턴에 앞선 적이 뽑아 둔 정령을 쓰러뜨리면 뒤의 적은 앞열을 치고, 미리보기도 그렇게 봐요", () => {
+    const b = battle(["wisp", "wisp"]);
+    const other = b.spirits.find((s) => s.id !== b.frontId)!;
+    const front = b.spirit(b.frontId);
+    for (const x of b.slots) x.aim = [other.id];
+    other.hp = 1;
+    other.block = 0;
+    const want = b.forecast();
+    expect(want.hit.get(front.id)).toBe(b.enemyDmgPreview(b.enemies[1], 3));
+    const before = new Map(b.spirits.map((s) => [s.id, s.hp]));
+    b.endTurn();
+    b.drain();
+    expect(other.downed).toBe(true);
+    expect(before.get(front.id)! - front.hp).toBe(want.lost.get(front.id));
+  });
+
+  it("앞열까지 쓰러졌으면 남은 정령 중 첫째가 맞아요", () => {
+    const b = battle(["wisp"]);
+    const [front, ...rest] = [b.spirit(b.frontId), ...b.spirits.filter((s) => s.id !== b.frontId)];
+    const [aimed, last] = rest;
+    b.slots[0].aim = [aimed.id];
+    for (const s of [front, aimed]) {
+      s.hp = 0;
+      s.downed = true;
+    }
+    const hp = last.hp;
+    b.endTurn();
+    b.drain();
+    expect(last.hp).toBeLessThan(hp);
   });
 });

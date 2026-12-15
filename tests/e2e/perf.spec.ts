@@ -28,24 +28,40 @@ test("첫 화면까지 걸린 시간과 전투 화면 프레임 시간을 기록
     await page.goto(page.url().replace(/[?#].*$/, "") + "?screen=battle");
     await expect(page.locator("#game canvas")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(2_000);
-    const frames = await page.evaluate((ms) => new Promise<number[]>((done) => {
-      const out: number[] = [];
+    // 프레임 간격(frames)은 모니터 주사율에 묶여요. 그래서 rAF를 감싸 게임 루프가 한 프레임에 쓴 시간(work: 갱신 + 그리기 명령, GPU 대기 제외)도 같이 재요
+    const { frames, work } = await page.evaluate((ms) => new Promise<{ frames: number[]; work: number[] }>((done) => {
+      const out: number[] = [], work: number[] = [];
+      const raf = window.requestAnimationFrame.bind(window);
+      const mine = new WeakSet<FrameRequestCallback>();
+      window.requestAnimationFrame = (cb) => raf(mine.has(cb) ? cb : (t) => {
+        const a = performance.now();
+        cb(t);
+        work.push(performance.now() - a);
+      });
       let prev = performance.now();
       const end = prev + ms;
-      const step = (now: number) => {
+      const step: FrameRequestCallback = (now) => {
         out.push(now - prev);
         prev = now;
-        if (now < end) requestAnimationFrame(step);
-        else done(out);
+        if (now < end) raf(step);
+        else {
+          window.requestAnimationFrame = raf;
+          done({ frames: out, work });
+        }
       };
-      requestAnimationFrame(step);
+      mine.add(step);
+      raf(step);
     }), SAMPLE_MS);
-    const sorted = [...frames].sort((a, b) => a - b);
-    const at = (q: number) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] * 10) / 10;
-    const result = { platform: process.platform, packaged: !!exe, softwareGl: args.some((a) => a.includes("swiftshader")), firstScreenMs, frameMs: { p50: at(0.5), p95: at(0.95), max: at(1) }, frames: frames.length };
-    console.log(`성능: 첫 화면 ${firstScreenMs}ms, 전투 프레임 p50 ${result.frameMs.p50}ms · p95 ${result.frameMs.p95}ms · 최대 ${result.frameMs.max}ms (${frames.length}프레임${result.softwareGl ? ", 소프트웨어 렌더러" : ""})`);
+    const pct = (xs: number[]) => {
+      const sorted = [...xs].sort((a, b) => a - b);
+      const at = (q: number) => Math.round((sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0) * 10) / 10;
+      return { p50: at(0.5), p95: at(0.95), max: at(1) };
+    };
+    const result = { platform: process.platform, packaged: !!exe, softwareGl: args.some((a) => a.includes("swiftshader")), firstScreenMs, frameMs: pct(frames), workMs: pct(work), frames: frames.length };
+    console.log(`성능: 첫 화면 ${firstScreenMs}ms, 전투 프레임 p50 ${result.frameMs.p50}ms · p95 ${result.frameMs.p95}ms · 최대 ${result.frameMs.max}ms, 루프 일 p50 ${result.workMs.p50}ms · p95 ${result.workMs.p95}ms (${frames.length}프레임${result.softwareGl ? ", 소프트웨어 렌더러" : ""})`);
     await writeFile(test.info().outputPath("perf.json"), JSON.stringify(result, null, 1));
     expect(frames.length).toBeGreaterThan(0);
+    expect(work.length).toBeGreaterThan(0);
     if (process.env.DEMOGAME_PERF_BUDGET) expect(result.frameMs.p95).toBeLessThanOrEqual(FRAME_BUDGET_MS);
   } finally {
     await app.close();
