@@ -4,10 +4,11 @@
 //   판 단위 버릇만 바꿔 재기 (전투 봇은 그대로):
 //     --reward default|any|skip|branch|only:카드id   보상 카드: 가려 받기(기본, 2막부터 갈래 먼저) · 아무거나 · 전부 넘기기 · 갈래부터 열기(0157) · 이 카드만
 //     --path default|fight|avoid|elite|noelite 길: 기본 · 전투 먼저 · 전투 아닌 칸 먼저 · 정예 먼저 · 정예 피하기
+//     --rest heal|upgrade|auto 휴식: 늘 쉬기(기본) · 늘 강화 · HP 60% 아래면 쉬기 (0046)
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
 //   --jobs N  판을 N개 코어로 나눠 돌려요(결과는 같음, search 봇에 써요)
 //   파티 표: --parties [--start-pool] 셋 파티 전부(시작 풀 안만)를 완주율 순으로 (막 수 기본 5)
-//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --equipment (첫 정예 장비별 완주율) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
+//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --equipment (첫 정예 장비별 완주율) · --rests (휴식: 쉬기 · 강화 · HP 보고) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
 //   규칙을 바꾸지 않고 미리 재 보기: --whatif swap,noskipgold,earlyfights,upgraded,offer:3,start:3,winheal:10 (아래 WhatIf)
 // 봇은 실력이 다른 셋이에요. 숫자는 절댓값이 아니라 봇 사이 · 바꾸기 전후 비교로 읽어요 (`design/canon/BALANCE_BASELINE.md` 7절).
 //   basic  공격 카드부터 내고 보상은 아무거나 (골든 테스트와 같은 봇)
@@ -59,7 +60,10 @@ export interface WhatIf { nojoin?: boolean; cards?: number; foe?: number; mate?:
 
 /** 정예 보상의 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159) */
 export type EquipMode = "default" | "new" | "raise";
-export interface SimOptions { /** 이 이벤트에서는 늘 이 선택지 (이벤트 표) */ event?: { id: string; choice: number }; reward?: RewardMode; path?: PathMode; equip?: EquipMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
+/** 휴식 칸 (0046: 쉬기나 강화 중 하나): 늘 쉬기(기본) · 강화할 카드가 있으면 늘 강화 · HP가 REST_AUTO_HP 아래면 쉬고 아니면 강화 */
+export type RestMode = "heal" | "upgrade" | "auto";
+const REST_AUTO_HP = 0.6;
+export interface SimOptions { /** 이 이벤트에서는 늘 이 선택지 (이벤트 표) */ event?: { id: string; choice: number }; reward?: RewardMode; path?: PathMode; equip?: EquipMode; rest?: RestMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
 
 /** 판의 모든 필드(숨은 필드 포함)를 JSON으로 */
 const runShot = (run: Run) => JSON.stringify(run, (_k, v) => (v instanceof Map ? [...v] : v instanceof Rng ? v.state : v));
@@ -366,7 +370,12 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       if (wi.winheal) run.healAllPct(wi.winheal / 100);
       if (node.type === "boss") { run.nextAct(); shapeMap(); }
     } else if (node.type === "rest") {
-      run.healAllPct(C.rest_heal_pct as number);
+      const mode = sim.rest ?? "heal";
+      const up = run.deck.filter((c) => run.canUpgrade(c.uid));
+      // 기본 카드보다 받은 카드를 먼저 강화해요
+      const pickUp = up.filter((c) => cardDef(c.cardId).rarity !== "basic");
+      if (up.length && (mode === "upgrade" || (mode === "auto" && hpPct(run) >= REST_AUTO_HP))) run.upgradeCard(rng.pick(pickUp.length ? pickUp : up).uid);
+      else run.healAllPct(C.rest_heal_pct as number);
     } else if (node.type === "shop") {
       const shop = C.shop as { heal_price: number; heal_pct: number };
       if (hpPct(run) < 0.7 && run.gold >= shop.heal_price) {
@@ -516,6 +525,15 @@ function equipTable(s: Setup) {
   }
 }
 
+/** 휴식 표 (0046): 휴식 칸에서 늘 쉬기 · 늘 강화 · HP를 보고 고르기를 견줘요. 같은 시드라 짝지은 비교예요 */
+function restTable(s: Setup) {
+  console.log(`\n휴식 (n=${s.n}씩, auto는 HP ${REST_AUTO_HP * 100}% 아래면 쉬기)`);
+  for (const rest of ["heal", "upgrade", "auto"] as RestMode[]) {
+    const rs = runAll(s, { rest });
+    console.log(`  ${rest.padEnd(8)} 클리어 ${winRate(rs)}  판마다 휴식 ${mean(rs.map((r) => r.nodes.rest ?? 0)).toFixed(1)}번`);
+  }
+}
+
 /** 끝난 층 표 (P1-04): 진 판이 막 · 층마다 얼마나 되는지. 보스는 8층이에요 */
 function floorTable(s: Setup) {
   const rs = runAll(s);
@@ -654,7 +672,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
   const actsAt = args.indexOf("--acts");
   const acts = actsAt >= 0 ? Number(args.splice(actsAt, 2)[1]) : undefined;
   const opt = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args.splice(at, 2)[1] : undefined; };
-  const sim: SimOptions = { reward: opt("--reward") as RewardMode | undefined, path: opt("--path") as PathMode | undefined, equip: opt("--equip") as EquipMode | undefined, whatif: parseWhatIf(opt("--whatif") ?? "") };
+  const sim: SimOptions = { reward: opt("--reward") as RewardMode | undefined, path: opt("--path") as PathMode | undefined, equip: opt("--equip") as EquipMode | undefined, rest: opt("--rest") as RestMode | undefined, whatif: parseWhatIf(opt("--whatif") ?? "") };
   if (sim.whatif?.rescap) GROWTH.equip_resonance_cap = sim.whatif.rescap;
   const simLabel = [sim.reward && `보상 ${sim.reward}`, sim.path && `길 ${sim.path}`, Object.keys(sim.whatif!).length && `whatif ${Object.entries(sim.whatif!).map(([k, v]) => (v === true ? k : `${k}:${v}`)).join(",")}`].filter(Boolean).join(" · ");
   if (simLabel) console.log(`[${simLabel}]`);
@@ -686,6 +704,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
       if (flags.has("--events")) eventTable(setup);
       if (flags.has("--encounters")) encounterTable(setup);
       if (flags.has("--equipment")) equipTable(setup);
+      if (flags.has("--rests")) restTable(setup);
     }
   }
 }
