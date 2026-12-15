@@ -15,6 +15,7 @@
 | 인카운터별 위험도 (smart · search) | `docs/research/2026-12-15-encounter-danger.md` | 그대로, 가장 어려운 보스는 파티마다 달라요 · smart는 반사에 약함 |
 | 첫 정예 장비별 완주율 (smart 12000판) | `docs/research/2026-12-15-first-equipment.md` | 그대로, 28 ~ 36%에 모임 |
 | 휴식 칸: 쉬기와 강화 (smart · search) | `docs/research/2026-12-15-rest-choice.md` | 그대로, 강화 값이 작음은 Lucy 볼 거리 (0046) |
+| 상점: 카드 사기 (smart · search) | `docs/research/2026-12-15-shop-buying.md` | 그대로, 사기와 빼기가 비슷함 |
 | 코어 디자인 워크플로, 내러티브, 경쟁작과 훅 | `docs/archive/research/core-design/` R1 ~ R3 | 0026 · 0031 |
 | 카드 이름, 효과 문구, 플레이어 호칭, 섹션별 글 규칙 | `docs/archive/research/core-design/` R4 ~ R6 | 0018 · 0022 · 0030 |
 | 메타 진행 사례, 전투 균형, 시뮬레이션 기법, 봇 신뢰도 | `docs/archive/research/meta-balance/` | 0053 · 0020 |

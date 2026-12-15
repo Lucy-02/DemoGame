@@ -51,5 +51,15 @@ describe("runsim", () => {
     expect(base).toEqual(heal);
     expect(up).not.toEqual(heal);
   });
+
+  it("상점 표: 기본은 카드를 사지 않고, buy는 사요", () => {
+    const party = ["fire_fox", "glass_salamander", "magma_ibex"];
+    let bought = 0;
+    for (let seed = 0; seed < 12; seed++) {
+      expect(simulateRun(seed, "smart", party, false, {}, undefined, 2).bought).toEqual([]);
+      bought += simulateRun(seed, "smart", party, false, {}, undefined, 2, false, { shop: "buy" }).bought.length;
+    }
+    expect(bought).toBeGreaterThan(0);
+  });
 });
 

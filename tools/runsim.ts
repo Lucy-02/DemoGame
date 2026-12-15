@@ -4,11 +4,12 @@
 //   판 단위 버릇만 바꿔 재기 (전투 봇은 그대로):
 //     --reward default|any|skip|branch|only:카드id   보상 카드: 가려 받기(기본, 2막부터 갈래 먼저) · 아무거나 · 전부 넘기기 · 갈래부터 열기(0157) · 이 카드만
 //     --path default|fight|avoid|elite|noelite 길: 기본 · 전투 먼저 · 전투 아닌 칸 먼저 · 정예 먼저 · 정예 피하기
+//     --shop default|buy 상점: 치료 · 빼기만(기본) · 카드도 한 장 가려 사기
 //     --rest heal|upgrade|auto 휴식: 늘 쉬기(기본) · 늘 강화 · HP 60% 아래면 쉬기 (0046)
 //     --equip default|new|raise 정예 장비: 빈 칸이 있으면 새 장비, 없으면 공명(기본) · 늘 새 장비 · 올릴 수 있으면 늘 공명 (0159)
 //   --jobs N  판을 N개 코어로 나눠 돌려요(결과는 같음, search 봇에 써요)
 //   파티 표: --parties [--start-pool] 셋 파티 전부(시작 풀 안만)를 완주율 순으로 (막 수 기본 5)
-//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --equipment (첫 정예 장비별 완주율) · --rests (휴식: 쉬기 · 강화 · HP 보고) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
+//   표: --events (이벤트마다 선택지 고정, 0182) · --encounters (인카운터마다 잃은 HP · 진 비율) · --equipment (첫 정예 장비별 완주율) · --rests (휴식: 쉬기 · 강화 · HP 보고) · --shops (상점: 카드 사기) · --policies (보상 × 길 승률) · --cards (카드별 받은 판 승률 · 이 카드만 받기) · --floors (끝난 층) · --elites (정예 값) · --resonance (판 안 공명: 정예 보상 정책 셋, 0159) · --growth (판 안 성장: 막마다의 레벨 · 단계, 0157)
 //   규칙을 바꾸지 않고 미리 재 보기: --whatif swap,noskipgold,earlyfights,upgraded,offer:3,start:3,winheal:10 (아래 WhatIf)
 // 봇은 실력이 다른 셋이에요. 숫자는 절댓값이 아니라 봇 사이 · 바꾸기 전후 비교로 읽어요 (`design/canon/BALANCE_BASELINE.md` 7절).
 //   basic  공격 카드부터 내고 보상은 아무거나 (골든 테스트와 같은 봇)
@@ -23,6 +24,7 @@ import { Run, type MapNode, type RewardCard } from "../src/core/run";
 import { maxHpOf, returnHp } from "../src/core/stats";
 import type { Element, EncounterDef, EventDef, Stage } from "../src/core/types";
 import { tallyDeeds, type DeedTally } from "../src/session/deeds";
+import { ShopSession } from "../src/session/shop";
 import { autoPlayTurn } from "./autoplay";
 import { ensurePool, runPooled } from "./runsimPool";
 import { smartPlayTurn } from "./bot";
@@ -63,7 +65,9 @@ export type EquipMode = "default" | "new" | "raise";
 /** 휴식 칸 (0046: 쉬기나 강화 중 하나): 늘 쉬기(기본) · 강화할 카드가 있으면 늘 강화 · HP가 REST_AUTO_HP 아래면 쉬고 아니면 강화 */
 export type RestMode = "heal" | "upgrade" | "auto";
 const REST_AUTO_HP = 0.6;
-export interface SimOptions { /** 이 이벤트에서는 늘 이 선택지 (이벤트 표) */ event?: { id: string; choice: number }; reward?: RewardMode; path?: PathMode; equip?: EquipMode; rest?: RestMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
+/** 상점 칸: 치료 · 빼기만(기본) · 치료 뒤 진열 카드 한 장을 보상처럼 가려 사고 남으면 빼기 */
+export type ShopMode = "default" | "buy";
+export interface SimOptions { /** 이 이벤트에서는 늘 이 선택지 (이벤트 표) */ event?: { id: string; choice: number }; reward?: RewardMode; path?: PathMode; equip?: EquipMode; rest?: RestMode; shop?: ShopMode; whatif?: WhatIf; /** 칸마다 저장 → JSON → 불러오기가 판을 그대로 되살리는지 봐요 (다르면 던져요) */ checkSave?: boolean }
 
 /** 판의 모든 필드(숨은 필드 포함)를 JSON으로 */
 const runShot = (run: Run) => JSON.stringify(run, (_k, v) => (v instanceof Map ? [...v] : v instanceof Rng ? v.state : v));
@@ -159,6 +163,8 @@ export interface RunSimResult {
   events: string[];
   /** 치른 전투마다: 인카운터 · 칸 종류 · 막 · 잃은 HP 비율(파티 최대 HP 대비, 쓰러짐 복귀 뒤) · 턴 · 이겼나 */
   fights: { id: string; type: string; act: number; hpLost: number; turns: number; won: boolean }[];
+  /** 상점에서 산 카드 (--shop buy) */
+  bought: string[];
 }
 
 const hpPct = (run: Run) => run.spirits.reduce((a, s) => a + s.hp, 0) / run.spirits.reduce((a, s) => a + maxHpOf(s), 0);
@@ -252,6 +258,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
   const bosses: RunSimResult["bosses"] = [];
   const offered: string[] = [], taken: string[] = [], events: string[] = [];
   const fights: RunSimResult["fights"] = [];
+  const bought: string[] = [];
   const nodes: Record<string, number> = {};
   let skips = 0;
   const picks: RunSimResult["picks"] = [];
@@ -360,7 +367,7 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       if (node.type === "battle") mobTurns.push(turns);
       else if (node.type === "elite") eliteTurns.push(turns);
       if (node.type === "boss") bosses.push({ act: run.act, hpPct: before.bossHpPct, turns, won });
-      const tail = { battles, mobTurns, eliteTurns, act: run.act, actsCleared: run.act - (won && node.type === "boss" ? 0 : 1), bosses, offered, taken, skips, picks, nodes, events, fights, endedType: node.type, grew, atBoss, equips, resonances: run.spirits.flatMap((s) => s.equipment.map((e) => e.resonance)) };
+      const tail = { battles, mobTurns, eliteTurns, act: run.act, actsCleared: run.act - (won && node.type === "boss" ? 0 : 1), bosses, offered, taken, skips, picks, nodes, events, fights, bought, endedType: node.type, grew, atBoss, equips, resonances: run.spirits.flatMap((s) => s.equipment.map((e) => e.resonance)) };
       if (node.type === "boss" && !(won && run.hasNextAct())) return { won, endedAt: won ? "clear" : enc.id, floor: node.floor, reachedBoss: true, ...before, bossTurns: turns, ...tail };
       if (!won) return { won: false, endedAt: enc.id, floor: node.floor, reachedBoss: bosses.length > 0, ...tail };
       // 이긴 전투의 경험 · 자람 조건을 받고(0157), 보상을 고른 뒤 키울 수 있으면 키워요 (화면의 순서와 같아요)
@@ -381,6 +388,17 @@ function simulate(seed: number, kind: BotKind, party: string[] | undefined, adul
       if (hpPct(run) < 0.7 && run.gold >= shop.heal_price) {
         run.gold -= shop.heal_price;
         run.healAllPct(shop.heal_pct);
+      }
+      if (sim.shop === "buy") {
+        // 진열은 상점 세션이 굴려요(화면과 같은 난수 순서). 살 수 있는 카드 중 보상 판단으로 한 장
+        const shopS = new ShopSession(run);
+        const can = shopS.offers.map((_, i) => i).filter((i) => shopS.canBuy(i) && shopS.learners(i).length);
+        const id = can.length ? policy.reward(can.map((i) => ({ cardId: shopS.offers[i].card.id, owner: shopS.learners(i)[0] })), rng) : null;
+        const slot = can.find((i) => shopS.offers[i].card.id === id);
+        if (slot !== undefined) {
+          shopS.dispatch({ kind: "buy", slot, spirit: rng.pick(shopS.learners(slot)) });
+          bought.push(id!);
+        }
       }
       if (run.gold >= run.removePrice()) {
         run.gold -= run.removePrice();
@@ -534,6 +552,15 @@ function restTable(s: Setup) {
   }
 }
 
+/** 상점 표: 치료 · 빼기만 하는 기본과, 카드도 한 장씩 사는 판을 같은 시드로 견줘요 */
+function shopTable(s: Setup) {
+  console.log(`\n상점 (n=${s.n}씩)`);
+  for (const shop of ["default", "buy"] as ShopMode[]) {
+    const rs = runAll(s, { shop });
+    console.log(`  ${shop.padEnd(8)} 클리어 ${winRate(rs)}  판마다 상점 ${mean(rs.map((r) => r.nodes.shop ?? 0)).toFixed(1)}번 · 산 카드 ${mean(rs.map((r) => r.bought.length)).toFixed(2)}장`);
+  }
+}
+
 /** 끝난 층 표 (P1-04): 진 판이 막 · 층마다 얼마나 되는지. 보스는 8층이에요 */
 function floorTable(s: Setup) {
   const rs = runAll(s);
@@ -672,7 +699,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
   const actsAt = args.indexOf("--acts");
   const acts = actsAt >= 0 ? Number(args.splice(actsAt, 2)[1]) : undefined;
   const opt = (name: string) => { const at = args.indexOf(name); return at >= 0 ? args.splice(at, 2)[1] : undefined; };
-  const sim: SimOptions = { reward: opt("--reward") as RewardMode | undefined, path: opt("--path") as PathMode | undefined, equip: opt("--equip") as EquipMode | undefined, rest: opt("--rest") as RestMode | undefined, whatif: parseWhatIf(opt("--whatif") ?? "") };
+  const sim: SimOptions = { reward: opt("--reward") as RewardMode | undefined, path: opt("--path") as PathMode | undefined, equip: opt("--equip") as EquipMode | undefined, rest: opt("--rest") as RestMode | undefined, shop: opt("--shop") as ShopMode | undefined, whatif: parseWhatIf(opt("--whatif") ?? "") };
   if (sim.whatif?.rescap) GROWTH.equip_resonance_cap = sim.whatif.rescap;
   const simLabel = [sim.reward && `보상 ${sim.reward}`, sim.path && `길 ${sim.path}`, Object.keys(sim.whatif!).length && `whatif ${Object.entries(sim.whatif!).map(([k, v]) => (v === true ? k : `${k}:${v}`)).join(",")}`].filter(Boolean).join(" · ");
   if (simLabel) console.log(`[${simLabel}]`);
@@ -705,6 +732,7 @@ if (isMainThread && process.argv[1]?.endsWith("runsim.ts")) {
       if (flags.has("--encounters")) encounterTable(setup);
       if (flags.has("--equipment")) equipTable(setup);
       if (flags.has("--rests")) restTable(setup);
+      if (flags.has("--shops")) shopTable(setup);
     }
   }
 }
