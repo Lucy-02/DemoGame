@@ -22,3 +22,4 @@
 - `src/core/battle/`(`EnemySlot.aim` · `Battle.aimOf` · `pickTargets`의 `by`), `src/presentation/battle/fromBattle.ts`(의도 대상).
 - 골든 스냅샷: 턴 시작에 난수를 더 쓰게 되어 인카운터 요약과 보스전 이벤트 로그가 바뀌었어요.
 - 남은 것: 여럿에게 갈린 무작위 공격을 가리켰을 때 맞는 아군만 짚기.
+- 받을 피해에 턴 끝 아군 화상도 더해요 (Lucy 2026-12-16). 막기를 뚫어 그대로 더해요. `burnAllies()` · `battle.enemies.test.ts`.
